@@ -3,10 +3,14 @@
 // بدون Supabase، مع استمرارية التعديلات بين الطلبات.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { seedDemoDB, type DemoDB } from "./demo-data";
 
-const DB_DIR = path.join(process.cwd(), ".data");
+// على Vercel المجلد الحالي للقراءة فقط — نستخدم /tmp (مؤقت لكل instance)
+const DB_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "mrbody-data")
+  : path.join(process.cwd(), ".data");
 const DB_PATH = path.join(DB_DIR, "demo-db.json");
 
 export type { DemoDB };
