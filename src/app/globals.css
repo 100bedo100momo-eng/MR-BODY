@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-900: #143a24;
+  --brand-800: #1f5134;
+  --Chem: #4ade80;
+  --gold: #c9a227;
+  --mint: #f0f7f1;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--mint);
+  color: #1e2421;
+  font-family: "Cairo", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* خلفية شبكية خفيفة بألوان الهوية */
+.bg-grid-mint {
+  background-image:
+    linear-gradient(rgba(31, 81, 52, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(31, 81, 52, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* فقاعات زخرفية */
+.bubble {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 30% 30%, rgba(74, 222, 128, 0.5), rgba(74, 222, 128, 0.12));
+  pointer-events: none;
+}
+
+/* شريط تمرير أنيق */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #1f5134;
+  border-radius: 999px;
+  border: 2px solid #f0f7f1;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* إخفاء أسهم الأرقام في الحقول */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
