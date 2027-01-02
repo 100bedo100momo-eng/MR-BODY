@@ -17,6 +17,8 @@ import {
   ClipboardCheck,
   Menu,
   X,
+  Video,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +34,9 @@ type IconKey =
   | "reminders"
   | "accounts"
   | "student"
-  | "parent";
+  | "parent"
+  | "links"
+  | "hossasi";
 
 const ICONS: Record<IconKey, typeof LayoutDashboard> = {
   overview: LayoutDashboard,
@@ -47,6 +51,8 @@ const ICONS: Record<IconKey, typeof LayoutDashboard> = {
   accounts: KeyRound,
   student: Users,
   parent: ClipboardCheck,
+  links: Video,
+  hossasi: RefreshCw,
 };
 
 export type SidebarSection = {

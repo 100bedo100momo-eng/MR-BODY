@@ -2,9 +2,10 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { CalendarCheck, Star, FileText, HeartHandshake, Megaphone, BadgeCheck, Clock } from "lucide-react";
 import { getSession } from "@/lib/session";
-import { getParent, getStudents, getSummary, getAttendance, getGrades, getExams, getEvaluations, getHomework, getAnnouncements } from "@/lib/store";
+import { getParent, getStudents, getSummary, getAttendance, getGrades, getExams, getEvaluations, getHomework, getAnnouncements, getExternalLinks } from "@/lib/store";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { WhatsAppSummary } from "@/components/WhatsAppSummary";
+import { ExternalLinksManager } from "@/components/ExternalLinksManager";
 import { GradesChart, AttendancePie, EvaluationRadar } from "@/components/Charts";
 import { Card, SectionTitle, StatCard, ProgressBar, HomeworkBadge, EmptyState } from "@/components/ui";
 import { formatDate, gradePercent } from "@/lib/utils";
@@ -33,6 +34,7 @@ export default async function ParentPage({
   const studentIds = parent?.studentIds ?? [];
   if (!studentIds.length) redirect("/login");
 
+  const externalLinks = await getExternalLinks();
   const selected = params.student && studentIds.includes(params.student) ? params.student : studentIds[0];
   const perms = parent?.permissions ?? {};
   const can = (key: string) => perms[key] !== false;
@@ -225,6 +227,10 @@ export default async function ParentPage({
             </Card>
           )}
         </div>
+        <Card>
+          <SectionTitle><FileText className="h-5 w-5 text-brand-700" /> الامتحانات واللايفات</SectionTitle>
+          <ExternalLinksManager links={externalLinks} readOnly />
+        </Card>
       </main>
     </div>
   );

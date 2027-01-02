@@ -8,6 +8,8 @@ import type {
   AttendanceRecord,
   AttendanceStatus,
   ExamGrade,
+  ExternalLink,
+  HossasiConfig,
   Homework,
   HomeworkStatus,
   Material,
@@ -691,6 +693,141 @@ export async function loginByCode(code: string): Promise<{ user: User; accessTok
 export async function resolveStudentIdForParent(parentId: string): Promise<string[]> {
   const parent = await getParent(parentId);
   return parent?.studentIds ?? [];
+}
+
+// ---------------------------------------------------------------------------
+// ربط موقع الامتحانات واللايفات
+// ---------------------------------------------------------------------------
+
+export async function getExternalLinks(gradeLevel?: string): Promise<ExternalLink[]> {
+  if (isDemoMode()) {
+    const links = (await readDB()).externalLinks ?? [];
+    return links
+      .filter((l) => l.active && (!gradeLevel || !l.gradeLevel || l.gradeLevel === gradeLevel))
+      .sort((a, b) => (b.scheduledAt ?? b.createdAt).localeCompare(a.scheduledAt ?? a.createdAt));
+  }
+  const { data } = await getSupabase().from("external_links").select("*").eq("is_active", true).order("created_at", { ascending: false });
+  return (data ?? [])
+    .filter((r: any) => !gradeLevel || !r.grade_level || r.grade_level === gradeLevel)
+    .map((r: any) => ({
+      id: r.id,
+      title: r.title,
+      type: r.type,
+      url: r.url,
+      gradeLevel: r.grade_level ?? "",
+      scheduledAt: r.scheduled_at ?? "",
+      active: r.is_active,
+      createdAt: r.created_at,
+    }));
+}
+
+export async function addExternalLink(input: {
+  title: string;
+  type: "exam" | "live";
+  url: string;
+  gradeLevel?: string;
+  scheduledAt?: string;
+}): Promise<ExternalLink> {
+  const url = input.url.trim();
+  if (!/^https?:\/\//i.test(url)) throw new Error("الرابط يجب أن يبدأ بـ http:// أو https://");
+  const entry: ExternalLink = {
+    id: uid("link"),
+    title: input.title.trim(),
+    type: input.type === "live" ? "live" : "exam",
+    url,
+    gradeLevel: input.gradeLevel?.trim() ?? "",
+    scheduledAt: input.scheduledAt?.trim() ?? "",
+    active: true,
+    createdAt: new Date().toISOString(),
+  };
+  if (isDemoMode()) {
+    await writeDB((db) => {
+      db.externalLinks = db.externalLinks ?? [];
+      db.externalLinks.unshift(entry);
+    });
+    return entry;
+  }
+  const { error } = await getAdminClient().from("external_links").insert({
+    title: entry.title,
+    type: entry.type,
+    url: entry.url,
+    grade_level: entry.gradeLevel || null,
+    scheduled_at: entry.scheduledAt || null,
+    is_active: true,
+  });
+  if (error) throw new Error(error.message);
+  return entry;
+}
+
+export async function deleteExternalLink(id: string): Promise<void> {
+  if (isDemoMode()) {
+    await writeDB((db) => {
+      db.externalLinks = (db.externalLinks ?? []).filter((l) => l.id !== id);
+    });
+    return;
+  }
+  await getAdminClient().from("external_links").update({ is_active: false }).eq("id", id);
+}
+
+// ---------------------------------------------------------------------------
+// ربط برنامج حصصي
+// ---------------------------------------------------------------------------
+
+export async function getHossasiConfig(): Promise<HossasiConfig> {
+  if (isDemoMode()) return (await readDB()).hossasi ?? { enabled: false };
+  const { data } = await getAdminClient().from("integration_settings").select("*").eq("provider", "hossasi").maybeSingle();
+  return {
+    apiKey: data?.api_key ?? process.env.HOSSASI_API_KEY ?? "",
+    enabled: Boolean(data?.enabled),
+    lastSyncAt: data?.last_sync_at ?? null,
+    lastImported: data?.last_imported ?? 0,
+  };
+}
+
+export async function updateHossasiConfig(patch: Partial<HossasiConfig>): Promise<HossasiConfig> {
+  if (isDemoMode()) {
+    return await writeDB((db) => {
+      db.hossasi = { ...(db.hossasi ?? { enabled: false }), ...patch };
+      return db.hossasi;
+    });
+  }
+  const { error } = await getAdminClient().from("integration_settings").upsert({
+    provider: "hossasi",
+    api_key: patch.apiKey,
+    enabled: patch.enabled ?? true,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+  return { ...(await getHossasiConfig()), ...patch };
+}
+
+export async function setStudentExternalId(studentId: string, externalLmsId: string): Promise<void> {
+  const ext = externalLmsId.trim();
+  if (isDemoMode()) {
+    await writeDB((db) => {
+      const st = db.students.find((x) => x.id === studentId);
+      if (st) st.externalLmsId = ext || undefined;
+    });
+    return;
+  }
+  await getSupabase().from("students").update({ external_lms_id: ext || null }).eq("id", studentId);
+}
+
+export async function recordHossasiSync(imported: number): Promise<void> {
+  const now = new Date().toISOString();
+  if (isDemoMode()) {
+    await writeDB((db) => {
+      db.hossasi = { ...(db.hossasi ?? { enabled: false }), lastSyncAt: now, lastImported: imported };
+    });
+    return;
+  }
+  await getAdminClient().from("integration_settings").upsert({
+    provider: "hossasi",
+    enabled: true,
+    last_sync_at: now,
+    last_imported: imported,
+    updated_at: now,
+  });
 }
 
 export function today(): string {

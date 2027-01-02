@@ -138,6 +138,24 @@ export interface StudentSummary {
   behaviorAvg: number; // 1-5
 }
 
+export interface ExternalLink {
+  id: string;
+  title: string;
+  type: "exam" | "live";
+  url: string;
+  gradeLevel?: string; // فارغ = لكل الصفوف
+  scheduledAt?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface HossasiConfig {
+  apiKey?: string; // يُحفظ على الخادم فقط ولا يُرسل للمتصفح
+  enabled: boolean;
+  lastSyncAt?: string | null;
+  lastImported?: number;
+}
+
 export interface Session {
   userId: string;
   role: Role;
