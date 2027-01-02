@@ -1,13 +1,14 @@
 import { redirect } from "next/navigation";
 import { FileText, Trophy, CalendarCheck, Star, Megaphone, Download, Eye, UploadCloud, BadgeCheck } from "lucide-react";
 import { getSession } from "@/lib/session";
-import { getSummary, getHomework, getMaterials, getAnnouncements, getLeaderboard, getGrades, getExams, getAttendance } from "@/lib/store";
+import { getSummary, getHomework, getMaterials, getAnnouncements, getLeaderboard, getGrades, getExams, getAttendance, getExternalLinks } from "@/lib/store";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { Mascot } from "@/components/Mascot";
 import { HomeworkUploader } from "@/components/HomeworkUploader";
 import { GradesChart, AttendancePie } from "@/components/Charts";
 import { Card, SectionTitle, StatCard, ProgressBar, HomeworkBadge, EmptyState } from "@/components/ui";
 import { formatDate, formatDateShort, gradePercent, MATERIAL_LABELS } from "@/lib/utils";
+import { ExternalLinksManager } from "@/components/ExternalLinksManager";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function StudentPage() {
   const viewStudentId = session.role === "admin" ? "student-1" : session.userId;
   const viewGradeLevel = session.role === "admin" ? "الثالث الإعدادي" : session.gradeLevel;
 
-  const [summary, homework, materials, announcements, leaderboard, grades, exams, attendance] = await Promise.all([
+  const [summary, homework, materials, announcements, leaderboard, grades, exams, attendance, externalLinks] = await Promise.all([
     getSummary(viewStudentId),
     getHomework(viewStudentId),
     getMaterials(viewGradeLevel),
@@ -29,6 +30,7 @@ export default async function StudentPage() {
     getGrades(viewStudentId),
     getExams(),
     getAttendance(viewStudentId),
+    getExternalLinks(viewGradeLevel),
   ]);
 
   const pending = homework.filter((h) => h.status === "pending" || h.status === "late");
@@ -208,6 +210,10 @@ export default async function StudentPage() {
             </ol>
           </Card>
         </div>
+        <Card>
+          <SectionTitle><FileText className="h-5 w-5 text-brand-700" /> الامتحانات واللايفات</SectionTitle>
+          <ExternalLinksManager links={externalLinks} readOnly />
+        </Card>
       </main>
     </div>
   );

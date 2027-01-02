@@ -6,6 +6,8 @@ import type {
   Announcement,
   AttendanceRecord,
   ExamGrade,
+  ExternalLink,
+  HossasiConfig,
   Homework,
   Material,
   Parent,
@@ -29,6 +31,8 @@ export interface DemoDB {
   announcements: Announcement[];
   codes: AccessCode[];
   reminderSettings: ReminderSettings;
+  externalLinks: ExternalLink[];
+  hossasi: HossasiConfig;
 }
 
 // مولّد أرقام حتمي حتى تبدو البيانات ثابتة بين التشغيلات
@@ -298,5 +302,7 @@ export function seedDemoDB(): DemoDB {
     announcements,
     codes,
     reminderSettings,
+    externalLinks: [],
+    hossasi: { enabled: false },
   };
 }

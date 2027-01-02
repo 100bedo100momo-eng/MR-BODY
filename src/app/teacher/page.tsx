@@ -12,6 +12,8 @@ import {
   getAnnouncements,
   getLeaderboard,
   getReminderSettings,
+  getExternalLinks,
+  getHossasiConfig,
 } from "@/lib/store";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { DashboardSidebarMenu, type SidebarLink, type SidebarSection } from "@/components/DashboardSidebarMenu";
@@ -22,6 +24,8 @@ import { GradesEntry } from "@/components/GradesEntry";
 import { MaterialsManager } from "@/components/MaterialsManager";
 import { AnnouncementsManager } from "@/components/AnnouncementsManager";
 import { ReminderSettingsForm } from "@/components/ReminderSettingsForm";
+import { ExternalLinksManager } from "@/components/ExternalLinksManager";
+import { HossasiSettings } from "@/components/HossasiSettings";
 import { Card, SectionTitle, StatCard, AttendanceBadge } from "@/components/ui";
 import { formatDate, gradePercent } from "@/lib/utils";
 
@@ -33,7 +37,7 @@ export default async function TeacherPage() {
   if (session.role !== "teacher" && session.role !== "admin") redirect("/student");
   const isAdmin = session.role === "admin";
 
-  const [students, homework, attendance, grades, exams, materials, announcements, leaderboard, settings] = await Promise.all([
+  const [students, homework, attendance, grades, exams, materials, announcements, leaderboard, settings, externalLinks, hossasi] = await Promise.all([
     getStudents(),
     getHomework(),
     getAttendance(),
@@ -43,12 +47,22 @@ export default async function TeacherPage() {
     getAnnouncements(),
     getLeaderboard(5),
     getReminderSettings(),
+    getExternalLinks(),
+    getHossasiConfig(),
   ]);
 
   const studentNames = Object.fromEntries(students.map((s) => [s.id, s.name]));
   const pendingReview = homework.filter((h) => h.status === "submitted" || h.status === "late").length;
   const today = new Date().toISOString().slice(0, 10);
   const todayAttendance = attendance.filter((a) => a.date === today);
+  const hossasiStatus = {
+    enabled: hossasi.enabled,
+    configured: Boolean(hossasi.apiKey),
+    lastSyncAt: hossasi.lastSyncAt ?? null,
+    lastImported: hossasi.lastImported ?? 0,
+    webhookUrl: "/api/hossasi/sync",
+  };
+
   const avgGrade = grades.length ? Math.round(grades.reduce((a, g) => a + gradePercent(g.score, g.maxScore), 0) / grades.length) : 0;
 
   const sections: SidebarSection[] = [
@@ -213,6 +227,31 @@ export default async function TeacherPage() {
       ),
     },
   ];
+
+  sections.splice(4, 0,
+    {
+      id: "links",
+      label: "الامتحانات واللايفات",
+      icon: "links",
+      content: (
+        <Card>
+          <SectionTitle><Megaphone className="h-5 w-5 text-brand-700" /> روابط الامتحانات واللايفات</SectionTitle>
+          <ExternalLinksManager links={externalLinks} />
+        </Card>
+      ),
+    },
+    {
+      id: "hossasi",
+      label: "ربط حصصي",
+      icon: "hossasi",
+      content: (
+        <Card>
+          <SectionTitle><UploadCloud className="h-5 w-5 text-brand-700" /> ربط حصصي — الحضور والغياب</SectionTitle>
+          <HossasiSettings status={hossasiStatus} canConfigure={isAdmin} students={students.map((st) => ({ id: st.id, name: st.name, externalLmsId: st.externalLmsId }))} />
+        </Card>
+      ),
+    }
+  );
 
   const links: SidebarLink[] = isAdmin
     ? [

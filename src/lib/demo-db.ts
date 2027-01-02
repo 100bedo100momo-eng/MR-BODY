@@ -35,6 +35,8 @@ export function seedRealDB(): DemoDB {
     materials: [],
     announcements: [],
     codes: [{ id: "code-admin", code: ADMIN_CODE, hint: "••••", role: "admin", isActive: true, createdAt: new Date(0).toISOString() }],
+    externalLinks: [],
+    hossasi: { enabled: false },
     reminderSettings: {
       examWeekday: 5,
       examTime: "17:00",
@@ -51,7 +53,11 @@ export function loadDB(scope: DBScope = "demo"): DemoDB {
     if (fs.existsSync(filePath)) {
       const raw = fs.readFileSync(filePath, "utf-8");
       const parsed = JSON.parse(raw) as DemoDB;
-      if (parsed && Array.isArray(parsed.students)) return parsed;
+      if (parsed && Array.isArray(parsed.students)) {
+        if (!Array.isArray(parsed.externalLinks)) parsed.externalLinks = [];
+        if (!parsed.hossasi) parsed.hossasi = { enabled: false };
+        return parsed;
+      }
     }
   } catch {
     // ملف تالف — نعيد التهيئة
