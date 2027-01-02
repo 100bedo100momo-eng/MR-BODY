@@ -9,8 +9,8 @@ on:
     paths:
       - 'mobile_app/**'
       - '.github/workflows/build-apk.yml'
-  tags:
-    - 'v*'
+    tags:
+      - 'v*'
 
 jobs:
   build-apk:
