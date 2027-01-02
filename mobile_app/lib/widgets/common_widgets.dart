@@ -195,7 +195,7 @@ class PercentBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = percent.clamp(0, 100) / 100;
+    final p = percent.clamp(0, 100).toDouble() / 100;
     final c = color ?? gradeColor(percent);
     return ClipRRect(
       borderRadius: BorderRadius.circular(999),
@@ -253,7 +253,7 @@ class _BarChartPainter extends CustomPainter {
     }
 
     for (var i = 0; i < n; i++) {
-      final v = values[i].clamp(0, 100);
+      final v = values[i].clamp(0, 100).toDouble();
       final h = chartHeight * (v / 100);
       final x = slot * i + (slot - barWidth) / 2;
       final y = chartHeight - h;
