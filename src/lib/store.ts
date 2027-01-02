@@ -22,15 +22,30 @@ import type {
   WeeklyExam,
 } from "./types";
 import { isDemoMode, getSupabase, getAdminClient, supabaseUrl } from "./supabase";
-import { loadDB, mutateDB } from "./demo-db";
-import { ADMIN_CODE, ADMIN_USER_ID, generateAccessCode, gradePercent, todayISO, uid } from "./utils";
+import { getSession } from "./session";
+import { loadDB, mutateDB, type DBScope, type DemoDB } from "./demo-db";
+import { ADMIN_CODE, ADMIN_USER_ID, generateAccessCode, gradePercent, isDemoAccessCode, todayISO, uid } from "./utils";
+
+// البيانات الوهمية حصراً للأكواد التجريبية؛ كل حساب حقيقي يبدأ بقاعدة نظيفة
+async function currentScope(): Promise<DBScope> {
+  const session = await getSession();
+  return session?.demo ? "demo" : "real";
+}
+
+async function readDB(): Promise<DemoDB> {
+  return loadDB(await currentScope());
+}
+
+async function writeDB<T>(fn: (db: DemoDB) => T): Promise<T> {
+  return mutateDB(fn, await currentScope());
+}
 
 // ---------------------------------------------------------------------------
 // القراءة — الطلاب والمستخدمون
 // ---------------------------------------------------------------------------
 
 export async function getStudents(): Promise<Student[]> {
-  if (isDemoMode()) return loadDB().students;
+  if (isDemoMode()) return (await readDB()).students;
   const { data, error } = await getSupabase()
     .from("students")
     .select("id, grade_level, class_name, points, external_lms_id, profiles!inner(full_name, phone)")
@@ -53,14 +68,14 @@ export async function getStudent(id: string): Promise<Student | null> {
 }
 
 export async function getUser(id: string): Promise<User | null> {
-  if (isDemoMode()) return loadDB().users.find((u) => u.id === id) ?? null;
+  if (isDemoMode()) return (await readDB()).users.find((u) => u.id === id) ?? null;
   const { data } = await getSupabase().from("profiles").select("*").eq("id", id).single();
   if (!data) return null;
   return { id: data.id, name: data.full_name, role: data.role, phone: data.phone, gradeLevel: data.grade_level };
 }
 
 export async function getParent(id: string): Promise<Parent | null> {
-  if (isDemoMode()) return loadDB().parents.find((p) => p.id === id) ?? null;
+  if (isDemoMode()) return (await readDB()).parents.find((p) => p.id === id) ?? null;
   const sb = getSupabase();
   const { data: parent } = await sb.from("parents").select("*").eq("id", id).single();
   if (!parent) return null;
@@ -81,7 +96,7 @@ export async function getParent(id: string): Promise<Parent | null> {
 
 export async function getAttendance(studentId?: string): Promise<AttendanceRecord[]> {
   if (isDemoMode()) {
-    const db = loadDB();
+    const db = await readDB();
     return db.attendance
       .filter((a) => !studentId || a.studentId === studentId)
       .sort((a, b) => b.date.localeCompare(a.date));
@@ -100,7 +115,7 @@ export async function getAttendance(studentId?: string): Promise<AttendanceRecor
 }
 
 export async function getExams(): Promise<WeeklyExam[]> {
-  if (isDemoMode()) return [...loadDB().exams].sort((a, b) => a.date.localeCompare(b.date));
+  if (isDemoMode()) return [...(await readDB()).exams].sort((a, b) => a.date.localeCompare(b.date));
   const { data } = await getSupabase().from("weekly_exams").select("*").order("exam_date");
   return (data ?? []).map((r: any) => ({
     id: r.id,
@@ -113,7 +128,7 @@ export async function getExams(): Promise<WeeklyExam[]> {
 
 export async function getGrades(studentId?: string): Promise<ExamGrade[]> {
   if (isDemoMode()) {
-    const db = loadDB();
+    const db = await readDB();
     return db.grades.filter((g) => !studentId || g.studentId === studentId);
   }
   let q = getSupabase().from("exam_grades").select("*");
@@ -131,7 +146,7 @@ export async function getGrades(studentId?: string): Promise<ExamGrade[]> {
 
 export async function getEvaluations(studentId: string): Promise<SessionEvaluation[]> {
   if (isDemoMode()) {
-    return loadDB()
+    return (await readDB())
       .evaluations.filter((e) => e.studentId === studentId)
       .sort((a, b) => b.date.localeCompare(a.date));
   }
@@ -157,7 +172,7 @@ export async function getEvaluations(studentId: string): Promise<SessionEvaluati
 
 export async function getHomework(studentId?: string): Promise<Homework[]> {
   if (isDemoMode()) {
-    return loadDB()
+    return (await readDB())
       .homework.filter((h) => !studentId || h.studentId === studentId)
       .sort((a, b) => b.dueDate.localeCompare(a.dueDate));
   }
@@ -183,7 +198,7 @@ export async function getHomework(studentId?: string): Promise<Homework[]> {
 
 export async function getMaterials(gradeLevel?: string): Promise<Material[]> {
   if (isDemoMode()) {
-    return loadDB()
+    return (await readDB())
       .materials.filter((m) => !gradeLevel || m.gradeLevel === gradeLevel)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
@@ -204,7 +219,7 @@ export async function getMaterials(gradeLevel?: string): Promise<Material[]> {
 
 export async function getAnnouncements(role?: Role): Promise<Announcement[]> {
   if (isDemoMode()) {
-    return loadDB()
+    return (await readDB())
       .announcements.filter((a) => !role || !a.targetRole || a.targetRole === role)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
@@ -223,9 +238,10 @@ export async function getAnnouncements(role?: Role): Promise<Announcement[]> {
 
 export async function getAccessCodes(): Promise<AccessCode[]> {
   if (isDemoMode()) {
-    const codes = [...loadDB().codes];
-    if (!codes.some((c) => c.code === ADMIN_CODE)) {
-      codes.unshift({ id: "code-admin", code: ADMIN_CODE, hint: "9999", role: "admin", isActive: true, createdAt: new Date(0).toISOString() });
+    const scope = await currentScope();
+    const codes = [...loadDB(scope).codes];
+    if (scope === "real" && !codes.some((c) => c.code === ADMIN_CODE)) {
+      codes.unshift({ id: "code-admin", code: ADMIN_CODE, hint: "••••", role: "admin", isActive: true, createdAt: new Date(0).toISOString() });
     }
     return codes.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
@@ -242,7 +258,7 @@ export async function getAccessCodes(): Promise<AccessCode[]> {
 }
 
 export async function getReminderSettings(): Promise<ReminderSettings> {
-  if (isDemoMode()) return loadDB().reminderSettings;
+  if (isDemoMode()) return (await readDB()).reminderSettings;
   const { data } = await getSupabase().from("reminder_settings").select("*").limit(1).single();
   if (!data) return { examWeekday: 5, examTime: "17:00", teacherEnabled: true, studentEnabled: true, parentEnabled: true };
   return {
@@ -307,7 +323,7 @@ export async function submitHomework(input: {
   originalBytes?: number | null;
 }): Promise<Homework> {
   if (isDemoMode()) {
-    return mutateDB((db) => {
+    return await writeDB((db) => {
       const student = db.students.find((s) => s.id === input.studentId);
       const hw: Homework = {
         id: uid("hw"),
@@ -360,7 +376,7 @@ export async function submitHomework(input: {
 
 export async function reviewHomework(id: string, score?: number | null, feedback?: string | null): Promise<void> {
   if (isDemoMode()) {
-    mutateDB((db) => {
+    await writeDB((db) => {
       const hw = db.homework.find((h) => h.id === id);
       if (!hw) return;
       hw.status = "reviewed";
@@ -402,7 +418,7 @@ export async function importAttendance(
   source: "manual" | "csv" | "hossasi" = "csv"
 ): Promise<number> {
   if (isDemoMode()) {
-    return mutateDB((db) => {
+    return await writeDB((db) => {
       let count = 0;
       for (const r of records) {
         const existing = db.attendance.find((a) => a.studentId === r.studentId && a.date === r.date);
@@ -433,7 +449,7 @@ export async function importAttendance(
 
 export async function addGrade(examId: string, studentId: string, score: number, maxScore = 100): Promise<void> {
   if (isDemoMode()) {
-    mutateDB((db) => {
+    await writeDB((db) => {
       const existing = db.grades.find((g) => g.examId === examId && g.studentId === studentId);
       if (existing) {
         existing.score = score;
@@ -451,7 +467,7 @@ export async function addGrade(examId: string, studentId: string, score: number,
 
 export async function createExam(title: string, date: string, gradeLevel: string, weekNumber?: number): Promise<WeeklyExam> {
   if (isDemoMode()) {
-    return mutateDB((db) => {
+    return await writeDB((db) => {
       const exam: WeeklyExam = { id: uid("exam"), title, date, gradeLevel, weekNumber };
       db.exams.push(exam);
       return exam;
@@ -468,7 +484,7 @@ export async function createExam(title: string, date: string, gradeLevel: string
 
 export async function createAnnouncement(title: string, body: string, urgent: boolean, targetRole?: Role | null): Promise<Announcement> {
   if (isDemoMode()) {
-    return mutateDB((db) => {
+    return await writeDB((db) => {
       const ann: Announcement = { id: uid("ann"), title, body, urgent, targetRole: targetRole ?? null, createdAt: new Date().toISOString() };
       db.announcements.unshift(ann);
       return ann;
@@ -492,7 +508,7 @@ export async function addMaterial(input: {
   weekNumber?: number;
 }): Promise<Material> {
   if (isDemoMode()) {
-    return mutateDB((db) => {
+    return await writeDB((db) => {
       const mat: Material = {
         id: uid("mat"),
         title: input.title,
@@ -525,7 +541,7 @@ export async function addMaterial(input: {
 
 export async function updateReminderSettings(settings: ReminderSettings): Promise<void> {
   if (isDemoMode()) {
-    mutateDB((db) => {
+    await writeDB((db) => {
       db.reminderSettings = settings;
     });
     return;
@@ -554,14 +570,40 @@ export async function generateCode(
   permissions?: Record<string, boolean>
 ): Promise<AccessCode> {
   if (isDemoMode()) {
-    return mutateDB((db) => {
+    return await writeDB((db) => {
       const code = generateAccessCode(role);
+      const id = uid("code");
+      const linkedStudentId = role === "student"
+        ? (studentId && db.students.some((s) => s.id === studentId) ? studentId : uid("student"))
+        : studentId || null;
+
+      // إنشاء السجلات اللازمة حتى يعمل الكود الجديد مباشرة على البيانات النظيفة
+      if (role === "student" && linkedStudentId && !db.students.some((s) => s.id === linkedStudentId)) {
+        db.students.push({ id: linkedStudentId, name: "طالب جديد", gradeLevel: "الثالث الإعدادي", className: "مجموعة جديدة", points: 0 });
+        db.users.push({ id: linkedStudentId, name: "طالب جديد", role: "student", gradeLevel: "الثالث الإعدادي" });
+      }
+      if (role === "teacher" && !db.users.some((u) => u.role === "teacher")) {
+        db.users.push({ id: uid("teacher"), name: "المدرس", role: "teacher" });
+      }
+      if (role === "parent") {
+        const parentId = uid("parent");
+        if (!db.users.some((u) => u.role === "parent" && (linkedStudentId ? db.parents.some((p) => p.id === u.id && p.studentIds.includes(linkedStudentId)) : false))) {
+          db.users.push({ id: parentId, name: "ولي أمر جديد", role: "parent" });
+          db.parents.push({
+            id: parentId,
+            name: "ولي أمر جديد",
+            studentIds: linkedStudentId ? [linkedStudentId] : [],
+            permissions: permissions ?? { grades: true, attendance: true, behavior: true, homework: true, materials: true, summary_whatsapp: true },
+          });
+        }
+      }
+
       const entry: AccessCode = {
-        id: uid("code"),
+        id,
         code,
         hint: code.slice(-4),
         role,
-        studentId: studentId ?? null,
+        studentId: linkedStudentId,
         permissions,
         isActive: true,
         createdAt: new Date().toISOString(),
@@ -583,7 +625,7 @@ export async function generateCode(
 export async function deactivateCode(id: string): Promise<void> {
   if (id === "code-admin") return; // الكود الرئيسي للإدارة لا يُوقف أبداً
   if (isDemoMode()) {
-    mutateDB((db) => {
+    await writeDB((db) => {
       const c = db.codes.find((x) => x.id === id);
       if (c?.code === ADMIN_CODE) return;
       if (c) c.isActive = false;
@@ -595,7 +637,7 @@ export async function deactivateCode(id: string): Promise<void> {
 
 export async function updateParentPermissions(parentId: string, permissions: Record<string, boolean>): Promise<void> {
   if (isDemoMode()) {
-    mutateDB((db) => {
+    await writeDB((db) => {
       const p = db.parents.find((x) => x.id === parentId);
       if (p) p.permissions = permissions;
     });
@@ -611,8 +653,10 @@ export async function updateParentPermissions(parentId: string, permissions: Rec
 export async function loginByCode(code: string): Promise<{ user: User; accessToken?: string } | null> {
   const clean = code.trim().toUpperCase();
   if (isDemoMode()) {
-    const db = loadDB();
-    // الكود الرئيسي للإدارة يعمل دائماً حتى لو كان ملف البيانات القديم بلا كود إدارة
+    // الأكواد التجريبية فقط تقرأ البيانات الوهمية؛ كل كود حقيقي يقرأ القاعدة النظيفة
+    const scope: DBScope = isDemoAccessCode(clean) ? "demo" : "real";
+    const db = loadDB(scope);
+    // الكود الرئيسي للإدارة يعمل دائماً على القاعدة النظيفة
     if (clean === ADMIN_CODE || clean.startsWith("MRB-A-")) {
       const entry = db.codes.find((c) => c.code?.toUpperCase() === clean);
       if (entry && !entry.isActive) return null;

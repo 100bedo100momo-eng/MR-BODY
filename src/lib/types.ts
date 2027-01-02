@@ -144,4 +144,5 @@ export interface Session {
   name: string;
   gradeLevel?: string;
   accessToken?: string; // Supabase فقط
+  demo?: boolean; // جلسة تجريبية ببيانات وهمية فقط
 }

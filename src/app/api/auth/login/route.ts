@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { loginByCode } from "@/lib/store";
 import { SESSION_COOKIE, serializeSession, sessionCookieOptions } from "@/lib/session";
 import { isDemoMode } from "@/lib/supabase";
+import { isDemoAccessCode } from "@/lib/utils";
 
 export async function POST(req: Request) {
   const { code } = await req.json().catch(() => ({}));
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   }
 
   const { user, accessToken } = result;
+  const demoSession = isDemoAccessCode(String(code));
   const redirect = user.role === "admin" || user.role === "teacher" ? "/teacher" : user.role === "student" ? "/student" : "/parent";
 
   const store = await cookies();
@@ -27,9 +29,10 @@ export async function POST(req: Request) {
       name: user.name,
       gradeLevel: user.gradeLevel,
       accessToken,
+      demo: demoSession,
     }),
     sessionCookieOptions()
   );
 
-  return NextResponse.json({ ok: true, role: user.role, redirect, demo: isDemoMode() });
+  return NextResponse.json({ ok: true, role: user.role, redirect, demo: demoSession, storage: isDemoMode() ? "local" : "supabase" });
 }

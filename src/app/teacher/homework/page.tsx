@@ -23,7 +23,7 @@ export default async function HomeworkCorrectionPage() {
 
   return (
     <div className="min-h-screen">
-      <DashboardHeader name={session.name} role={session.role} />
+      <DashboardHeader name={session.name} role={session.role} demo={session.demo} />
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

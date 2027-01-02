@@ -7,14 +7,14 @@ import type { Role } from "@/lib/types";
 // إنشاء وإدارة الحسابات والأكواد — متاح لحساب الإدارة السري فقط
 export async function GET() {
   const session = await getSession();
-  if (!isAdmin(session?.role)) return NextResponse.json({ error: "إدارة الحسابات للإدارة فقط" }, { status: 403 });
+  if (!isAdmin(session?.role) || session?.demo) return NextResponse.json({ error: "إدارة الحسابات للإدارة فقط" }, { status: 403 });
   const codes = await getAccessCodes();
   return NextResponse.json({ codes });
 }
 
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!isAdmin(session?.role)) return NextResponse.json({ error: "إدارة الحسابات للإدارة فقط" }, { status: 403 });
+  if (!isAdmin(session?.role) || session?.demo) return NextResponse.json({ error: "إدارة الحسابات للإدارة فقط" }, { status: 403 });
 
   const { role, studentId, permissions, action, id } = await req.json().catch(() => ({}));
 
