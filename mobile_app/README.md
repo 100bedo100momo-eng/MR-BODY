@@ -32,16 +32,31 @@ flutter build apk --release   # → build/app/outputs/flutter-apk/app-release.ap
 flutter build apk --debug     # نسخة تجريبية سريعة
 ```
 
+### ⬇️ تحميل APK جاهز (بدون أي إعداد)
+
+النسخة المبنية تلقائياً متاحة هنا:
+
+**https://github.com/100bedo100momo-eng/MR-BODY/releases/download/v1.0.0/mr-body-1.0.0-release.apk**
+
+حمّل الملف على هاتف أندرويد → افتحه → اسمح بـ "تثبيت من مصادر غير معروفة" → ثبّت.
+(الحجم ≈ 26 ميجابايت، يعمل على أندرويد 5.0+، موقّع بمفتاح debug صالح للتثبيت والتجربة).
+
 > ملاحظة: ملفات Android مكتوبة يدوياً في `android/`. إن غاب `gradle-wrapper.jar`
 > (ملف ثنائي)، شغّل مرة واحدة: `flutter create --platforms=android --project-name mr_body --org com.mrbody .`
 > وسيولّد Flutter ملفات Android كاملة متوافقة مع إصدار Flutter لديك.
+>
+> ملاحظة ثانية: بناء الـ release يعطّل تصغير R8 (`minifyEnabled false` + `shrinkResources false`)
+> لأن R8 يتعارض مع إصدارات بعض الإضافات الحديثة (Kotlin metadata). الـ APK الناتج يعمل طبيعياً.
 
 ## بناء APK تلقائياً (GitHub Actions)
 
 الـ Workflow في `.github/workflows/build-apk.yml` يبني الـ APK عند كل Push يمسّ `mobile_app/`:
 
-- **Artifact**: `mr-body-apk-release` / `mr-body-apk-debug` — من صفحة الـ Actions Run.
+- **Artifact**: `mr-body-apk` (ملفات `mr-body-<version>-release.apk` و`-debug.apk`) من صفحة الـ Actions Run.
 - **Release**: عند إنشاء Tag مثل `v1.0.0` يُرفع الـ APK كـ GitHub Release جاهز للتحميل.
+- إن فشل بناء `release` لأي سبب، يبني الـ Workflow تلقائياً نسخة `debug` قابلة للتثبيت كبديل.
+
+الـ Workflow يستخدم Flutter **3.27.4** + Java 17 + AGP 8.7.3 + Kotlin 2.0.0 (متوافق مع Android SDK 35).
 
 ## وضع الإنتاج (Supabase)
 

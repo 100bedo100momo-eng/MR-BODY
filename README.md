@@ -128,6 +128,12 @@ flutter run            # وضع العرض — أكواد تجريبية: MRB-T-
 flutter build apk --release
 ```
 
+### 📥 تحميل APK جاهز
+
+**https://github.com/100bedo100momo-eng/MR-BODY/releases/download/v1.0.0/mr-body-1.0.0-release.apk**
+
+حمّله على هاتف أندرويد، افتحه، واسمح بالتثبيت من مصادر غير معروفة. (≈ 26 ميجابايت)
+
 يُبنى الـ APK تلقائياً عبر GitHub Actions (`.github/workflows/build-apk.yml`) عند كل Push
 يمسّ `mobile_app/`، ويُرفع كـ Artifact، وعند إنشاء Tag (`v*`) يُنشر كـ GitHub Release.
 

@@ -20,3 +20,6 @@ key.properties
 
 # Generated
 lib/generated/
+
+# Release outputs (downloaded APKs)
+dist/
