@@ -44,7 +44,7 @@ ThemeData buildAppTheme() {
       color: Colors.white,
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButtonStyleData(
+      style: ButtonStyle(
         backgroundColor: AppColors.brand800,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),

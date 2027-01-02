@@ -133,9 +133,9 @@ class SupabaseService {
   }
 
   Future<List<Homework>> getHomework({String? studentId}) async {
-    var query = _client.from('homework').select('*').order('created_at', ascending: false);
+    var query = _client.from('homework').select('*');
     if (studentId != null) query = query.eq('student_id', studentId);
-    final data = await query;
+    final data = await query.order('created_at', ascending: false);
     return (data as List).map((r) {
       final row = r as Map<String, dynamic>;
       return Homework(
