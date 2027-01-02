@@ -146,7 +146,7 @@ DemoDB seedDemoDB() {
     final date = isoDaysAgo(i * 7 - 1);
     for (final st in students) {
       final skill = 2.5 + (st.points / 320) * 2.5;
-      int v(double x) => x.round().clamp(1, 5);
+      int v(double x) => x.round().clamp(1, 5).toInt();
       evaluations.add(SessionEvaluation(
         id: 'eval-${evalId++}',
         studentId: st.id,

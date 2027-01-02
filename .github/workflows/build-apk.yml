@@ -52,11 +52,32 @@ jobs:
 
       - name: Analyze (non-blocking)
         working-directory: mobile_app
-        run: flutter analyze || true
+        run: |
+          flutter analyze 2>&1 | tee analyze.txt || true
+          echo "## Flutter Analyze" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat analyze.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload analyze report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-analyze-report
+          path: mobile_app/analyze.txt
+          retention-days: 30
 
       - name: Build release APK
         working-directory: mobile_app
-        run: flutter build apk --release
+        run: flutter build apk --release 2>&1 | tee build.log; test -f build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-build-log
+          path: mobile_app/build.log
+          retention-days: 30
 
       - name: Build debug APK
         working-directory: mobile_app
