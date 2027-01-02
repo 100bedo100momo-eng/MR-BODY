@@ -50,34 +50,54 @@ jobs:
         working-directory: mobile_app
         run: flutter pub get
 
-      - name: Analyze (non-blocking)
+      - name: Analyze (publish errors as annotations)
         working-directory: mobile_app
         run: |
-          flutter analyze 2>&1 | tee analyze.txt || true
-          echo "## Flutter Analyze" >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-          cat analyze.txt >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload analyze report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: flutter-analyze-report
-          path: mobile_app/analyze.txt
-          retention-days: 30
+          flutter analyze --machine 2>&1 | tee analyze.txt || true
+          python3 - <<'PYEOF'
+          import json
+          for raw in open('analyze.txt', encoding='utf-8', errors='replace'):
+              line = raw.strip()
+              if not line.startswith('{'):
+                  continue
+              try:
+                  d = json.loads(line)
+              except Exception:
+                  continue
+              sev = d.get('severity', '')
+              if sev not in ('ERROR', 'WARNING'):
+                  continue
+              loc = d.get('location', {}) or {}
+              f = loc.get('file', '') or ''
+              if f and not f.startswith('mobile_app/'):
+                  f = 'mobile_app/' + f.lstrip('/')
+              ln = loc.get('line', 1)
+              col = loc.get('column', 1)
+              msg = (d.get('message', '') or '').replace('\n', ' ').replace('%', '%25')
+              code = d.get('code', '')
+              level = 'error' if sev == 'ERROR' else 'warning'
+              print(f"::{level} file={f},line={ln},col={col}::{msg} [{code}]")
+          PYEOF
 
       - name: Build release APK
         working-directory: mobile_app
-        run: flutter build apk --release 2>&1 | tee build.log; test -f build/app/outputs/flutter-apk/app-release.apk
-
-      - name: Upload build log
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: flutter-build-log
-          path: mobile_app/build.log
-          retention-days: 30
+        run: |
+          set +e
+          flutter build apk --release 2>&1 | tee build.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "=== Build failed — key error lines ==="
+            grep -E "error:|FAILURE|What went wrong|Execution failed|e: |Error" build.log | head -60 | while IFS= read -r line; do
+              clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
+              echo "::error::Build: $clean"
+            done
+            tail -40 build.log | while IFS= read -r line; do
+              clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
+              echo "::error::Build tail: $clean"
+            done
+            exit 1
+          fi
+          test -f build/app/outputs/flutter-apk/app-release.apk
 
       - name: Build debug APK
         working-directory: mobile_app
