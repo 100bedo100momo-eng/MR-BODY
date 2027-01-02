@@ -1,17 +1,31 @@
 {
-  "name": "Physics Pros | مستر عمر خالد رعية",
-  "short_name": "Physics Pros",
-  "description": "فيزياء تالتة ثانوي في السنتر وأونلاين، وتانية ثانوي بكالوريا أونلاين",
+  "name": "مِداد | منصة التعليم المصري المتكاملة",
+  "short_name": "مِداد",
+  "description": "كورسات محمية، أنشطة تفاعلية، تقييم فردي ومتابعة أسرية",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F7F9FC",
-  "theme_color": "#0B1220",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F172A",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ]
 }
