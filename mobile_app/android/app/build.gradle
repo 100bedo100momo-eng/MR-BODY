@@ -29,6 +29,9 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.debug
+            // R8 disabled: fails with latest plugin versions (Kotlin metadata);
+            // the APK works fine without shrinking.
+            isMinifyEnabled = false
         }
     }
 }
