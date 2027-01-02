@@ -95,7 +95,13 @@ class _GradeRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              Text(grade == null ? '' : '${toArabicDigits('${grade.percent.round()}')}٪', style: TextStyle(fontWeight: FontWeight.bold, color: gradeColor(grade.percent))),
+              Text(
+                grade == null ? '' : '${toArabicDigits('${grade.percent.round()}')}٪',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: grade == null ? AppColors.charcoal : gradeColor(grade.percent),
+                ),
+              ),
             ],
           ),
         ),

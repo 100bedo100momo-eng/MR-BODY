@@ -55,7 +55,7 @@ ThemeData buildAppTheme() {
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButtonStyleData(
+      style: ButtonStyle(
         foregroundColor: AppColors.brand800,
         side: const BorderSide(color: AppColors.brand800),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),

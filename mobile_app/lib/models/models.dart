@@ -255,7 +255,7 @@ class ExamGrade {
     this.notes,
   });
 
-  double get percent => maxScore == 0 ? 0 : (score / maxScore) * 100;
+  double get percent => maxScore == 0 ? 0.0 : (score / maxScore) * 100;
 
   ExamGrade copyWith({double? score}) => ExamGrade(
         id: id,

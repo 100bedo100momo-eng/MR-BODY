@@ -65,9 +65,9 @@ class SupabaseService {
   }
 
   Future<List<AttendanceRecord>> getAttendance({String? studentId}) async {
-    var query = _client.from('attendance').select('*').order('session_date', ascending: false);
+    var query = _client.from('attendance').select('*');
     if (studentId != null) query = query.eq('student_id', studentId);
-    final data = await query;
+    final data = await query.order('session_date', ascending: false);
     return (data as List).map((r) {
       final row = r as Map<String, dynamic>;
       return AttendanceRecord(
