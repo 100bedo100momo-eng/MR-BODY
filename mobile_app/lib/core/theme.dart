@@ -45,22 +45,30 @@ ThemeData buildAppTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: AppColors.brand800,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+        backgroundColor: const WidgetStatePropertyAll<Color>(AppColors.brand800),
+        foregroundColor: const WidgetStatePropertyAll<Color>(Colors.white),
+        padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+          EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         ),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        ),
+        textStyle: const WidgetStatePropertyAll<TextStyle>(
+          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: AppColors.brand800,
-        side: const BorderSide(color: AppColors.brand800),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+        foregroundColor: const WidgetStatePropertyAll<Color>(AppColors.brand800),
+        side: const WidgetStatePropertyAll<BorderSide>(
+          BorderSide(color: AppColors.brand800),
+        ),
+        padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+          EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
       ),
     ),
