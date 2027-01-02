@@ -32,6 +32,7 @@ android {
             // R8 disabled: fails with latest plugin versions (Kotlin metadata);
             // the APK works fine without shrinking.
             minifyEnabled false
+            shrinkResources false
         }
     }
 }

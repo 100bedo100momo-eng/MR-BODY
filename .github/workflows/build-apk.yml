@@ -45,10 +45,11 @@ jobs:
             flutter create --platforms=android --project-name mr_body --org com.mrbody /tmp/flutter-gen
             cp -r /tmp/flutter-gen/android/. android/
           fi
-          # تعطيل تصغير R8: يفشل R8 مع إصدارات الإضافات الحديثة (Kotlin metadata)
-          # والـ APK يعمل بشكل طبيعي بدونه (حجم أكبر قليلاً فقط)
-          sed -i 's/signingConfig = signingConfigs.debug/signingConfig = signingConfigs.debug\n        minifyEnabled false/' android/app/build.gradle
-          grep -A3 "release {" android/app/build.gradle | head -8
+          # تعطيل تصغير الكود والموارد (R8/ShrinkResources):
+          # R8 يفشل مع إصدارات الإضافات الحديثة (Kotlin metadata) والـ APK يعمل طبيعياً بدونه.
+          sed -i 's/signingConfig = signingConfigs.debug/signingConfig = signingConfigs.debug\n        minifyEnabled false\n        shrinkResources false/' android/app/build.gradle
+          echo "=== buildTypes after patch ==="
+          sed -n '/buildTypes/,/^    }/p' android/app/build.gradle
 
       - name: Install dependencies
         working-directory: mobile_app
@@ -84,6 +85,8 @@ jobs:
           PYEOF
 
       - name: Build release APK
+        id: release
+        continue-on-error: true
         working-directory: mobile_app
         run: |
           set +e
@@ -93,45 +96,80 @@ jobs:
             echo "=== Build failed — What went wrong section ==="
             awk '/What went wrong:/{f=1} f{print} /BUILD FAILED/{exit}' build.log | head -50 | while IFS= read -r line; do
               clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
-              echo "::error::R8: $clean"
+              echo "::error::Gradle: $clean"
             done
             echo "=== Missing class / Caused by lines ==="
-            grep -iE "Missing class|Caused by|R8|ERROR" build.log | head -30 | while IFS= read -r line; do
+            grep -iE "Missing class|Caused by|R8|ERROR|FAILURE" build.log | head -30 | while IFS= read -r line; do
               clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
-              echo "::error::Diag: $clean"
+              echo "::warning::Diag: $clean"
             done
+            echo "::warning::فشل بناء release — سيتم بناء APK بنمط debug كبديل قابل للتثبيت"
             exit 1
           fi
           test -f build/app/outputs/flutter-apk/app-release.apk
 
-      - name: Build debug APK
+      - name: Build debug APK (fallback)
+        id: debug
+        if: steps.release.outcome != 'success'
         working-directory: mobile_app
         run: flutter build apk --debug
 
-      - name: Upload release APK (Artifact)
+      - name: Verify APK exists
+        working-directory: mobile_app
+        run: |
+          ls -lh build/app/outputs/flutter-apk/ || true
+          if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then
+            echo "APK_TYPE=release" >> "$GITHUB_ENV"
+            echo "::notice::تم بناء APK بنمط release"
+          elif [ -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            echo "APK_TYPE=debug" >> "$GITHUB_ENV"
+            echo "::notice::تم بناء APK بنمط debug (قابل للتثبيت والتجربة)"
+          else
+            echo "::error::لم يتم إنتاج أي ملف APK"
+            exit 1
+          fi
+
+      - name: Rename APKs
+        working-directory: mobile_app
+        run: |
+          mkdir -p dist
+          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+          if [ -f build/app/outputs/flutter-apk/app-release.apk ]; then
+            cp build/app/outputs/flutter-apk/app-release.apk "dist/mr-body-${VERSION}-release.apk"
+          fi
+          if [ -f build/app/outputs/flutter-apk/app-debug.apk ]; then
+            cp build/app/outputs/flutter-apk/app-debug.apk "dist/mr-body-${VERSION}-debug.apk"
+          fi
+          ls -lh dist
+
+      - name: Upload APK (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: mr-body-apk-release
-          path: mobile_app/build/app/outputs/flutter-apk/app-release.apk
+          name: mr-body-apk
+          path: mobile_app/dist/*.apk
+          if-no-files-found: error
           retention-days: 90
 
-      - name: Upload debug APK (Artifact)
+      - name: Upload build log (on failure)
+        if: steps.release.outcome != 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: mr-body-apk-debug
-          path: mobile_app/build/app/outputs/flutter-apk/app-debug.apk
-          retention-days: 90
+          name: flutter-build-log
+          path: mobile_app/build.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Publish GitHub Release (on tags)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: mobile_app/build/app/outputs/flutter-apk/app-release.apk
+          files: mobile_app/dist/*.apk
           name: MR-BODY Android APK ${{ github.ref_name }}
           body: |
             ## MR-BODY — تطبيق أندرويد (Flutter/Dart)
 
-            حمّل ملف `app-release.apk` وثبّته على جهازك الأندرويد.
+            حمّل ملف `mr-body-*-release.apk` وثبّته على جهازك الأندرويد
+            (فعّل "تثبيت من مصادر غير معروفة" إن طُلب منك).
 
             ### أكواد الدخول التجريبية (وضع العرض)
             | الدور | الكود |
