@@ -47,7 +47,7 @@ jobs:
           fi
           # تعطيل تصغير R8: يفشل R8 مع إصدارات الإضافات الحديثة (Kotlin metadata)
           # والـ APK يعمل بشكل طبيعي بدونه (حجم أكبر قليلاً فقط)
-          sed -i 's/signingConfig = signingConfigs.debug/signingConfig = signingConfigs.debug\n        isMinifyEnabled = false/' android/app/build.gradle
+          sed -i 's/signingConfig = signingConfigs.debug/signingConfig = signingConfigs.debug\n        minifyEnabled false/' android/app/build.gradle
           grep -A3 "release {" android/app/build.gradle | head -8
 
       - name: Install dependencies
