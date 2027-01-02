@@ -28,5 +28,10 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^4.0.0
 
+# تثبيت app_links على 6.3.1: الإصدار 6.4.x يتطلب Android SDK 35
+# بينما Flutter 3.24.5 يستخدم SDK 34 — التثبيت يحل تعارض البناء
+dependency_overrides:
+  app_links: 6.3.1
+
 flutter:
   uses-material-design: true

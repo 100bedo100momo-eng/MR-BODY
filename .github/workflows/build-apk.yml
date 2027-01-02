@@ -91,7 +91,7 @@ jobs:
               clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
               echo "::error::Build: $clean"
             done
-            tail -40 build.log | while IFS= read -r line; do
+            tail -80 build.log | while IFS= read -r line; do
               clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
               echo "::error::Build tail: $clean"
             done
