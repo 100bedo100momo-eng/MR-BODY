@@ -3,12 +3,12 @@ import { getSession } from "@/lib/session";
 import { submitHomework } from "@/lib/store";
 import { isDemoMode, getSupabase } from "@/lib/supabase";
 import { blobToDataUrl } from "@/lib/image";
-import { todayISO } from "@/lib/utils";
+import { isStaff, todayISO } from "@/lib/utils";
 
 // رفع صورة واجب: الضغط إلى WebP يتم في المتصفح، وهنا نرفعها للتخزين
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session || session.role !== "student") {
+  if (!session || session.role !== "student" && !isStaff(session.role)) {
     return NextResponse.json({ error: "هذه العملية للطلاب فقط" }, { status: 403 });
   }
 

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 const ROLE_HOME: Record<string, string> = {
+  admin: "/teacher",
   teacher: "/teacher",
   student: "/student",
   parent: "/parent",
@@ -17,13 +18,16 @@ export function middleware(req: NextRequest) {
     role = null;
   }
 
-  const protectedRoutes = ["/teacher", "/student", "/parent"];
+  const protectedRoutes = ["/teacher", "/student", "/parent", "/admin"];
   const isProtected = protectedRoutes.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 
   if (isProtected) {
     if (!role) return NextResponse.redirect(new URL("/login", req.url));
     const expected = pathname.split("/")[1];
-    if (role !== expected) return NextResponse.redirect(new URL(ROLE_HOME[role] ?? "/login", req.url));
+    // للإدارة صلاحية الوصول لكل اللوحات
+    if (role !== "admin" && role !== expected) {
+      return NextResponse.redirect(new URL(ROLE_HOME[role] ?? "/login", req.url));
+    }
   }
 
   if (pathname === "/login" && role && ROLE_HOME[role]) {
@@ -34,5 +38,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/teacher/:path*", "/student/:path*", "/parent/:path*", "/login"],
+  matcher: ["/teacher/:path*", "/student/:path*", "/parent/:path*", "/admin/:path*", "/login"],
 };

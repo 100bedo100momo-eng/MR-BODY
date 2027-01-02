@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
+import { isStaff } from "@/lib/utils";
 import { importAttendance } from "@/lib/store";
 import type { AttendanceStatus } from "@/lib/types";
 
 // استيراد الحضور من CSV/Excel (مُحلّل في المتصفح) أو من برنامج حصصي
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session || session.role !== "teacher") {
+  if (!session || !isStaff(session?.role)) {
     return NextResponse.json({ error: "هذه العملية للمدرس فقط" }, { status: 403 });
   }
   const { records, source } = await req.json().catch(() => ({}));

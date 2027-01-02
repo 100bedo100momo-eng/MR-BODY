@@ -4,6 +4,7 @@ import { LogoutButton } from "./LogoutButton";
 import type { Role } from "@/lib/types";
 
 const ROLE_LABEL: Record<Role, string> = {
+  admin: "لوحة الإدارة — كل الصلاحيات",
   teacher: "لوحة المدرس",
   student: "لوحة الطالب",
   parent: "بوابة ولي الأمر",
@@ -21,12 +22,26 @@ export function DashboardHeader({ name, role }: { name: string; role: Role }) {
           </div>
         </Link>
         <div className="flex items-center gap-3">
+          {role === "admin" && (
+            <nav className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-card md:flex" aria-label="تنقل الإدارة">
+              <Link href="/teacher" className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-900 transition hover:bg-mint">الإدارة</Link>
+              <Link href="/student" className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-900 transition hover:bg-mint">الطالب</Link>
+              <Link href="/parent" className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-900 transition hover:bg-mint">ولي الأمر</Link>
+            </nav>
+          )}
           <span className="hidden rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-brand-900 shadow-card sm:block">
             {name}
           </span>
           <LogoutButton />
         </div>
       </div>
+      {role === "admin" && (
+        <nav className="flex items-center justify-center gap-2 border-t border-brand-900/5 px-4 py-2 md:hidden" aria-label="تنقل الإدارة">
+          <Link href="/teacher" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-900">الإدارة</Link>
+          <Link href="/student" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-900">الطالب</Link>
+          <Link href="/parent" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-900">ولي الأمر</Link>
+        </nav>
+      )}
     </header>
   );
 }

@@ -37,9 +37,21 @@ export function uid(prefix = "id"): string {
   return `${prefix}-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
 }
 
-// توليد كود دخول بصيغة MRB-T-XXXXXX / MRB-ST-XXXXXX / MRB-P-XXXXXX
+// الكود الرئيسي للإدارة — أرقام فقط، بلا حروف، بصلاحيات كاملة ولا يمكن إيقافه
+export const ADMIN_CODE = "999999";
+export const ADMIN_USER_ID = "admin-1";
+
+export function isStaff(role?: Role | null): boolean {
+  return role === "admin" || role === "teacher";
+}
+
+export function isAdmin(role?: Role | null): boolean {
+  return role === "admin";
+}
+
+// توليد كود دخول بصيغة MRB-A-XXXXXX / MRB-T-XXXXXX / MRB-ST-XXXXXX / MRB-P-XXXXXX
 export function generateAccessCode(role: Role): string {
-  const prefix = role === "teacher" ? "MRB-T" : role === "student" ? "MRB-ST" : "MRB-P";
+  const prefix = role === "admin" ? "MRB-A" : role === "teacher" ? "MRB-T" : role === "student" ? "MRB-ST" : "MRB-P";
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let tail = "";
   for (let i = 0; i < 6; i++) tail += chars[Math.floor(Math.random() * chars.length)];
@@ -48,6 +60,7 @@ export function generateAccessCode(role: Role): string {
 
 export function detectRoleFromCode(code: string): Role | null {
   const c = code.trim().toUpperCase();
+  if (c === ADMIN_CODE || c.startsWith("MRB-A")) return "admin";
   if (c.startsWith("MRB-T")) return "teacher";
   if (c.startsWith("MRB-ST")) return "student";
   if (c.startsWith("MRB-P")) return "parent";
@@ -76,6 +89,7 @@ export const MATERIAL_LABELS: Record<MaterialCategory, string> = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
+  admin: "الإدارة (كل الصلاحيات)",
   teacher: "المدرس",
   student: "الطالب",
   parent: "ولي الأمر",

@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Loader2, UserRound, GraduationCap, Users } from "lucide-react";
+import { KeyRound, Loader2, UserRound, GraduationCap, Users, ShieldCheck } from "lucide-react";
+import { ADMIN_CODE } from "@/lib/utils";
 import { Mascot, BrandMark } from "./Mascot";
 import { PrimaryButton, Input } from "./ui";
 import { detectRoleFromCode, ROLE_LABELS } from "@/lib/utils";
 import type { Role } from "@/lib/types";
 
 const DEMO_CODES: { code: string; role: Role; label: string; icon: React.ReactNode }[] = [
+  { code: ADMIN_CODE, role: "admin", label: "الإدارة (كل الصلاحيات)", icon: <ShieldCheck className="h-4 w-4" /> },
   { code: "MRB-T-000001", role: "teacher", label: "المدرس", icon: <UserRound className="h-4 w-4" /> },
   { code: "MRB-ST-000001", role: "student", label: "الطالب", icon: <GraduationCap className="h-4 w-4" /> },
   { code: "MRB-P-000001", role: "parent", label: "ولي الأمر", icon: <Users className="h-4 w-4" /> },
@@ -69,7 +71,7 @@ export function LoginForm() {
               label="كود الدخول"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="MRB-ST-XXXXXX"
+              placeholder="MRB-ST-XXXXXX أو 999999"
               dir="ltr"
               className="text-center font-mono text-lg tracking-widest"
               autoComplete="off"
@@ -97,18 +99,18 @@ export function LoginForm() {
 
           <div className="mt-6 border-t border-dashed border-brand-900/10 pt-5">
             <p className="mb-3 text-center text-xs font-bold text-charcoal/50">تجربة سريعة بأكواد الوضع التجريبي:</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {DEMO_CODES.map((d) => (
                 <button
                   key={d.code}
                   type="button"
                   onClick={(e) => submit(e, d.code)}
                   disabled={loading}
-                  className="flex flex-col items-center gap-1 rounded-2xl border border-brand-900/10 bg-mint px-2 py-3 text-xs font-bold text-brand-900 transition hover:border-Chem-bright hover:bg-Chem/10 disabled:opacity-50"
+                  className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-3 text-center text-xs font-bold transition disabled:opacity-50 ${d.role === "admin" ? "border-brand-900/20 bg-brand-900 text-white hover:bg-brand-800" : "border-brand-900/10 bg-mint text-brand-900 hover:border-Chem-bright hover:bg-Chem/10"}`}
                 >
                   {d.icon}
                   {d.label}
-                  <span dir="ltr" className="font-mono text-[10px] text-charcoal/50">{d.code}</span>
+                  <span dir="ltr" className={`font-mono text-[10px] ${d.role === "admin" ? "text-Chem" : "text-charcoal/50"}`}>{d.code}</span>
                 </button>
               ))}
             </div>

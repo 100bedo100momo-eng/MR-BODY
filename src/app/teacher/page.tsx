@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 export default async function TeacherPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role !== "teacher") redirect("/student");
+  if (session.role !== "teacher" && session.role !== "admin") redirect("/student");
 
   const [students, homework, attendance, grades, exams, codes, materials, announcements, leaderboard, settings] = await Promise.all([
     getStudents(),
@@ -53,15 +53,19 @@ export default async function TeacherPage() {
 
   return (
     <div className="min-h-screen">
-      <DashboardHeader name={session.name} role="teacher" />
+      <DashboardHeader name={session.name} role={session.role} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         {/* ترحيب */}
         <div className="flex flex-col items-center justify-between gap-4 rounded-4xl bg-gradient-to-l from-brand-900 to-brand-700 p-6 text-white shadow-soft md:flex-row">
           <div>
-            <h1 className="text-2xl font-black md:text-3xl">أهلاً مستر بودي</h1>
+            <h1 className="text-2xl font-black md:text-3xl">
+              {session.role === "admin" ? `أهلاً ${session.name} — لوحة الإدارة` : "أهلاً مستر بودي"}
+            </h1>
             <p className="mt-1 text-Chem-soft/90">
-              عندك {pendingReview} واجب بانتظار المراجعة اليوم — خلّينا نخلصهم ونحذف الصور!
+              {session.role === "admin"
+                ? "إدارتك كاملة: الأكواد، الدرجات، الحضور، الواجبات، الملازم، الإعلانات والتذكيرات — بكل الصلاحيات."
+                : `عندك ${pendingReview} واجب بانتظار المراجعة اليوم — خلّينا نخلصهم ونحذف الصور!`}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">{students.length} طالب</span>
@@ -102,7 +106,7 @@ export default async function TeacherPage() {
           {/* أكواد الدخول */}
           <Card className="lg:col-span-2">
             <SectionTitle><KeyRound className="h-5 w-5 text-brand-700" /> أكواد الدخول وصلاحيات ولي الأمر</SectionTitle>
-            <CodesManager codes={codes} students={students} />
+            <CodesManager codes={codes} students={students} isAdmin={session.role === "admin"} />
           </Card>
 
           {/* الملازم */}

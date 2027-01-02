@@ -49,6 +49,7 @@ function isoDaysAgo(days: number): string {
 export function seedDemoDB(): DemoDB {
   const rnd = seededRandom(20261231);
 
+  const admin: User = { id: "admin-1", name: "إدارة MR-BODY", role: "admin", phone: "01000000001" };
   const teacher: User = { id: "teacher-1", name: "مستر بودي", role: "teacher", phone: "01000000000" };
 
   const students: Student[] = [
@@ -63,6 +64,7 @@ export function seedDemoDB(): DemoDB {
   ];
 
   const users: User[] = [
+    admin,
     teacher,
     ...students.map((s) => ({ id: s.id, name: s.name, role: "student" as const, gradeLevel: s.gradeLevel })),
     { id: "parent-1", name: "أحمد يوسف", role: "parent" as const, phone: "01011111111" },
@@ -267,6 +269,7 @@ export function seedDemoDB(): DemoDB {
   ];
 
   const codes: AccessCode[] = [
+    { id: "code-admin", code: "999999", hint: "9999", role: "admin", isActive: true, createdAt: isoDaysAgo(30) },
     { id: "code-1", code: "MRB-T-000001", hint: "0001", role: "teacher", isActive: true, createdAt: isoDaysAgo(30) },
     { id: "code-2", code: "MRB-ST-000001", hint: "0001", role: "student", studentId: "student-1", isActive: true, createdAt: isoDaysAgo(30) },
     { id: "code-3", code: "MRB-ST-000002", hint: "0002", role: "student", studentId: "student-2", isActive: true, createdAt: isoDaysAgo(30) },
