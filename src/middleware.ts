@@ -24,6 +24,10 @@ export function middleware(req: NextRequest) {
   if (isProtected) {
     if (!role) return NextResponse.redirect(new URL("/login", req.url));
     const expected = pathname.split("/")[1];
+    // لوحة إنشاء الحسابات (/admin) للإدارة السرية فقط
+    if (expected === "admin" && role !== "admin") {
+      return NextResponse.redirect(new URL("/login", req.url));
+    }
     // للإدارة صلاحية الوصول لكل اللوحات
     if (role !== "admin" && role !== expected) {
       return NextResponse.redirect(new URL(ROLE_HOME[role] ?? "/login", req.url));

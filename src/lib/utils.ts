@@ -60,7 +60,8 @@ export function generateAccessCode(role: Role): string {
 
 export function detectRoleFromCode(code: string): Role | null {
   const c = code.trim().toUpperCase();
-  if (c === ADMIN_CODE || c.startsWith("MRB-A")) return "admin";
+  // أكواد الإدارة سرية ولا يظهر نوعها في صفحة الدخول
+  if (c === ADMIN_CODE || c.startsWith("MRB-A")) return null;
   if (c.startsWith("MRB-T")) return "teacher";
   if (c.startsWith("MRB-ST")) return "student";
   if (c.startsWith("MRB-P")) return "parent";

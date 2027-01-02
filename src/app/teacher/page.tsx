@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { Users, FileText, CalendarCheck, Star, Trophy, KeyRound, UploadCloud, BellRing, Megaphone, BookOpen } from "lucide-react";
+import Link from "next/link";
+import { Users, FileText, CalendarCheck, Star, Trophy, UploadCloud, BellRing, Megaphone, BookOpen } from "lucide-react";
 import { getSession } from "@/lib/session";
 import {
   getStudents,
@@ -7,7 +8,6 @@ import {
   getAttendance,
   getGrades,
   getExams,
-  getAccessCodes,
   getMaterials,
   getAnnouncements,
   getLeaderboard,
@@ -18,7 +18,6 @@ import { Mascot } from "@/components/Mascot";
 import { HomeworkReviewQueue } from "@/components/HomeworkReviewQueue";
 import { AttendanceImport } from "@/components/AttendanceImport";
 import { GradesEntry } from "@/components/GradesEntry";
-import { CodesManager } from "@/components/CodesManager";
 import { MaterialsManager } from "@/components/MaterialsManager";
 import { AnnouncementsManager } from "@/components/AnnouncementsManager";
 import { ReminderSettingsForm } from "@/components/ReminderSettingsForm";
@@ -32,14 +31,13 @@ export default async function TeacherPage() {
   if (!session) redirect("/login");
   if (session.role !== "teacher" && session.role !== "admin") redirect("/student");
 
-  const [students, homework, attendance, grades, exams, codes, materials, announcements, leaderboard, settings] = await Promise.all([
+  const [students, homework, attendance, grades, exams, materials, announcements, leaderboard, settings] = await Promise.all([
     getStudents(),
     getHomework(),
     getAttendance(),
     getGrades(),
     getExams(),
-    getAccessCodes(),
-    getMaterials(),
+      getMaterials(),
     getAnnouncements(),
     getLeaderboard(5),
     getReminderSettings(),
@@ -64,13 +62,13 @@ export default async function TeacherPage() {
             </h1>
             <p className="mt-1 text-Chem-soft/90">
               {session.role === "admin"
-                ? "إدارتك كاملة: الأكواد، الدرجات، الحضور، الواجبات، الملازم، الإعلانات والتذكيرات — بكل الصلاحيات."
+                ? "إدارتك كاملة: تصحيح الواجبات، الدرجات، الحضور، الملازم، الإعلانات والتذكيرات — وإنشاء الحسابات من لوحة الإدارة السرية."
                 : `عندك ${pendingReview} واجب بانتظار المراجعة اليوم — خلّينا نخلصهم ونحذف الصور!`}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">{students.length} طالب</span>
               <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">متوسط الدرجات: {avgGrade}%</span>
-              <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-bold">{codes.filter((c) => c.isActive).length} كود نشط</span>
+              <Link href="/teacher/homework" className="rounded-full bg-white/15 px-3 py-1 text-sm font-bold transition hover:bg-white/25">قسم تصحيح الواجبات</Link>
             </div>
           </div>
           <Mascot message="عاش يا مستر! راجع الواجبات وارفع الدرجات — وأنا هتابع معاك" size={130} className="shrink-0" />
@@ -84,9 +82,14 @@ export default async function TeacherPage() {
           <StatCard icon={<Star className="h-6 w-6" />} label="متوسط الدرجات" value={`${avgGrade}%`} tone="gold" sub={`${grades.length} درجة مسجلة`} />
         </div>
 
-        {/* مراجعة الواجبات */}
+        {/* قسم تصحيح الواجبات */}
         <Card>
-          <SectionTitle><FileText className="h-5 w-5 text-brand-700" /> مراجعة الواجبات المسلّمة (Zero-Bloat)</SectionTitle>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <SectionTitle><FileText className="h-5 w-5 text-brand-700" /> تصحيح الواجبات</SectionTitle>
+            <Link href="/teacher/homework" className="inline-flex items-center gap-1.5 rounded-xl border border-brand-900/10 bg-mint px-3 py-1.5 text-xs font-extrabold text-brand-900 transition hover:bg-Chem/15">
+              فتح صفحة التصحيح الكاملة ←
+            </Link>
+          </div>
           <HomeworkReviewQueue homework={homework} studentNames={studentNames} />
         </Card>
 
@@ -101,12 +104,6 @@ export default async function TeacherPage() {
           <Card>
             <SectionTitle><Star className="h-5 w-5 text-gold" /> درجات الامتحانات الأسبوعية</SectionTitle>
             <GradesEntry students={students} exams={exams} grades={grades} />
-          </Card>
-
-          {/* أكواد الدخول */}
-          <Card className="lg:col-span-2">
-            <SectionTitle><KeyRound className="h-5 w-5 text-brand-700" /> أكواد الدخول وصلاحيات ولي الأمر</SectionTitle>
-            <CodesManager codes={codes} students={students} isAdmin={session.role === "admin"} />
           </Card>
 
           {/* الملازم */}
