@@ -21,7 +21,7 @@ const NAV: Record<"admin" | "teacher", { href: string; label: string }[]> = {
   teacher: [{ href: "/teacher/homework", label: "تصحيح الواجب" }],
 };
 
-export function DashboardHeader({ name, role }: { name: string; role: Role }) {
+export function DashboardHeader({ name, role, demo = false }: { name: string; role: Role; demo?: boolean }) {
   const links = role === "admin" ? NAV.admin : role === "teacher" ? NAV.teacher : null;
 
   return (
@@ -44,12 +44,22 @@ export function DashboardHeader({ name, role }: { name: string; role: Role }) {
               ))}
             </nav>
           )}
+          {demo && (
+            <span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-extrabold text-amber-800">
+              تجريبي — بيانات وهمية
+            </span>
+          )}
           <span className="hidden rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-brand-900 shadow-card sm:block">
             {name}
           </span>
           <LogoutButton />
         </div>
       </div>
+      {demo && (
+        <div className="border-t border-amber-200/70 bg-amber-50 px-4 py-1.5 text-center text-xs font-bold text-amber-800">
+          وضع التجربة فقط — البيانات الظاهرة وهمية، والحسابات الحقيقية تبدأ بقاعدة نظيفة
+        </div>
+      )}
       {links && (
         <nav className="flex flex-wrap items-center justify-center gap-2 border-t border-brand-900/5 px-4 py-2 md:hidden" aria-label="التنقل">
           {links.map((l) => (

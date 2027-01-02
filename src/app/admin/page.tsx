@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role !== "admin") redirect("/login");
+  if (session.role !== "admin" || session.demo) redirect("/login");
 
   const [codes, students, homework] = await Promise.all([getAccessCodes(), getStudents(), getHomework()]);
   const pending = homework.filter((h) => h.status === "submitted" || h.status === "late").length;
@@ -26,7 +26,7 @@ export default async function AdminPage() {
 
   return (
     <div className="min-h-screen">
-      <DashboardHeader name={session.name} role={session.role} />
+      <DashboardHeader name={session.name} role={session.role} demo={session.demo} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <div className="rounded-4xl bg-gradient-to-l from-brand-900 to-brand-700 p-6 text-white shadow-soft">

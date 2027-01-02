@@ -57,7 +57,7 @@ export default async function StudentPage() {
 
   return (
     <div className="min-h-screen">
-      <DashboardHeader name={session.name} role={session.role} />
+      <DashboardHeader name={session.name} role={session.role} demo={session.demo} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         {/* ترحيب + مستر بودي */}

@@ -41,6 +41,19 @@ export function uid(prefix = "id"): string {
 export const ADMIN_CODE = "999999";
 export const ADMIN_USER_ID = "admin-1";
 
+// الأكواد التجريبية فقط ترى البيانات الوهمية؛ أي كود ينشئه الإدارة يبدأ بقاعدة نظيفة
+export const DEMO_ACCESS_CODES = [
+  "MRB-T-000001",
+  "MRB-ST-000001",
+  "MRB-ST-000002",
+  "MRB-P-000001",
+  "MRB-P-000002",
+] as const;
+
+export function isDemoAccessCode(code: string): boolean {
+  return (DEMO_ACCESS_CODES as readonly string[]).includes(code.trim().toUpperCase());
+}
+
 export function isStaff(role?: Role | null): boolean {
   return role === "admin" || role === "teacher";
 }
