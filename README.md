@@ -116,6 +116,21 @@ supabase/
 public/           # الأفاتار، الأيقونات، PWA manifest + Service Worker
 ```
 
+## تطبيق أندرويد (Flutter / Dart)
+
+يوجد تطبيق أندرويد كامل في [`mobile_app/`](mobile_app/README.md) بلغة Dart وإطار Flutter،
+مطابق لهذه المنصة: دخول موحد بكود، حضور ودرجات وواجبات وملازم وإعلانات وبوابة ولي أمر.
+
+```bash
+cd mobile_app
+flutter pub get
+flutter run            # وضع العرض — أكواد تجريبية: MRB-T-000001 / MRB-ST-000001 / MRB-P-000001
+flutter build apk --release
+```
+
+يُبنى الـ APK تلقائياً عبر GitHub Actions (`.github/workflows/build-apk.yml`) عند كل Push
+يمسّ `mobile_app/`، ويُرفع كـ Artifact، وعند إنشاء Tag (`v*`) يُنشر كـ GitHub Release.
+
 ## الربط المستقبلي
 
 حقول مرنة (`external_lms_id`, `external_exam_id`) في جداول `profiles` و`students`
