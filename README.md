@@ -1,61 +1,123 @@
-# مِداد — منصة التعليم المصري المتكاملة (All-in-One EdTech & LMS)
+# MR-BODY — منصة متابعة الطلاب وأولياء الأمور
 
-منصة تعليمية عربية `RTL`، متجاوبة (`Mobile-First`)، وقابلة للتثبيت كتطبيق ويب تقدّمي (`PWA`).
-مبنية بـ **React + TypeScript + Vite + Tailwind CSS** مع معمارية معيارية وبيانات تجريبية مصرية واقعية.
+منصة ويب (Web App + PWA) باللغة العربية واتجاه RTL لمتابعة الطلاب في السنتر/الحصص:
+الحضور والغياب، الامتحانات الأسبوعية، الواجبات الذكية، الملازم والبوسترات،
+وبوابة خاصة لأولياء الأمور — بهوية بصرية مستوحاة من أفاتار **مستر بودي**.
 
-## التشغيل
+## التقنيات
+
+- **Frontend:** Next.js 15 (App Router) + Tailwind CSS + Framer Motion + Recharts
+- **Backend & DB:** Supabase (Auth, PostgreSQL, Storage, Edge Functions, pg_cron)
+- **Deploy:** GitHub + Vercel
+
+## التشغيل السريع (وضع العرض)
+
+يعمل فوراً ببيانات تجريبية واقعية بدون أي إعداد:
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # إنتاج مع تقسيم تلقائي للـ chunks
-npm run preview
+npm run dev
 ```
 
-## الهيكل
+ثم افتح http://localhost:3000 وسجّل الدخول بأحد أكواد الوضع التجريبي:
+
+| الدور | الكود | يفتح |
+|---|---|---|
+| المدرس | `MRB-T-000001` | `/teacher` |
+| الطالب | `MRB-ST-000001` | `/student` |
+| ولي الأمر | `MRB-P-000001` | `/parent` |
+
+> البيانات تُحفظ محلياً في `.data/demo-db.json` (مستثنى من Git) وتُعاد تهيئتها تلقائياً عند حذف الملف.
+
+## التشغيل الإنتاجي (Supabase)
+
+1. أنشئ مشروعاً في [Supabase](https://supabase.com) وافتح **SQL Editor**.
+2. الصق محتوى `supabase/schema.sql` وشغّله (الجداول + RLS + Buckets + RPC).
+3. انشر Edge Functions:
+
+```bash
+supabase functions deploy auth-by-code
+supabase functions deploy delete-homework-image
+supabase functions deploy weekly-reminders
+supabase functions deploy hossasi-sync
+```
+
+4. انسخ `.env.example` إلى `.env.local` واملأ القيم:
+
+```env
+MRBODY_MODE=supabase
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+SUPABASE_SERVICE_ROLE_KEY=...
+SUPABASE_JWT_SECRET=...
+SESSION_SECRET=...
+HOSSASI_API_KEY=...
+```
+
+5. `npm run build && npm start` أو انشر على Vercel.
+
+## نظام الصلاحيات (RBAC)
+
+تسجيل دخول موحد بكود — يُحدَّد الدور تلقائياً من بادئة الكود:
+
+- `MRB-T-…` → **المدرس** (تحكم كامل + توليد الأكواد + صلاحيات ولي الأمر)
+- `MRB-ST-…` → **الطالب** (رفع الواجب + الدرجات + الملازم)
+- `MRB-P-…` → **ولي الأمر** (يرى أبناءه المرتبطين فقط، بصلاحيات يحددها المدرس)
+
+## المميزات الأساسية
+
+### الواجبات الذكية (Zero-Bloat Storage)
+- الطالب يرفع صورة الواجب → تُضغط **داخل المتصفح** إلى WebP (جودة 0.72، أقصى بعد 1600px) قبل الرفع.
+- عند ضغط المدرس **"تمت المراجعة"** تُحذف الصورة نهائياً من Supabase Storage،
+  ويبقى في قاعدة البيانات: الحالة + التاريخ + الدرجة/الملاحظة + اسم الطالب.
+- قيد `CHECK` في قاعدة البيانات يمنع الاحتفاظ بصورة لواجب مراجع،
+  وEdge Function `delete-homework-image` تنفذ الحذف بصلاحية service_role.
+
+### الحضور والغياب + ربط "حصصي"
+- استيراد Excel/CSV من الواجهة (الأعمدة: الاسم/الكود + الحالة).
+- نقطة ربط API: `POST /api/hossasi/sync` (أو Edge Function `hossasi-sync`)
+  بمفتاح `x-hossasi-api-key` لمزامنة تلقائية بدون إدخال يدوي.
+
+### الامتحانات والتذكيرات
+- يوم أسبوعي ثابت يحدده المدرس + Cron أسبوعي (`/api/cron/weekly-reminders`
+  أو Edge Function `weekly-reminders`) ينشئ تنبيهات للمدرس والطلاب وأولياء الأمور.
+
+### مكتبة الملازم والبوسترات
+- رفع PDF منظم حسب الصف الدراسي والأسبوع، مع معاينة وتحميل سريع.
+
+### إضافات
+- **ملخص واتساب فوري** لولي الأمر (بطاقة + زر إرسال wa.me).
+- **نقاط ولوحة شرف** أسبوعية (حضور +2، واجب مراجع +10 تلقائياً).
+- **شريط إعلانات عاجلة** باستهداف حسب الدور.
+
+## الهوية البصرية
+
+| العنصر | اللون |
+|---|---|
+| الأساسي (العباءة) | `#1F5134` / `#143A24` |
+| التمييز (المحلول) | `#4ADE80` / `#22C55E` |
+| الذهبي (حروف AK) | `#C9A227` / `#EAB308` |
+| الخلفية | `#F0F7F1` |
+| النصوص | `#1E2421` |
+
+الأفاتار الرسمي (`public/mascot.webp`) يتحرك باستمرار (Framer Motion) مع فقاعات
+خضراء صاعدة وفقاعة كلام تتغير حسب حالة الطالب.
+
+## هيكل المشروع
 
 ```
 src/
-├── types/index.ts                     أنواع النطاق (Roles, Courses, IEP, Payments...)
-├── data/mockData.ts                   بيانات تجريبية مصرية + روابط واتساب
-├── context/AppContext.tsx             حالة التطبيق، الصلاحيات، التفضيلات، الاشتراكات
-├── components/
-│   ├── common/UI.tsx                  أيقونات الباستيل، التبويبات، البطاقات، النوافذ
-│   ├── layout/AppShell.tsx            الهيدر، القوائم المنسدلة، الشريط الجانبي، تنقل الموبايل
-│   ├── accessibility/                 لوحة سهولة الاستخدام + TTS + مسطرة القراءة
-│   ├── help/                          المساعد الذكي + دليل تثبيت PWA
-│   └── video/                         مشغّل HLS المحمي، العلامة المائية، عارض PDF المحمي
-└── pages/
-    ├── LandingPage.tsx                بوابات «من أنت؟» + تبويبات خفيفة
-    ├── student/                       لوحة الطالب، المشغّل، الامتحانات، الأنشطة، الواجبات، QR
-    ├── parent/                        التقرير الموحّد لولي الأمر
-    ├── specialist/                    إدارة الكورسات، IEP، بنك الأسئلة والذكاء الاصطناعي
-    ├── institution/                   باقات المؤسسة، الفريق، الشراكة
-    ├── assistant/                     الإيصالات، تصحيح الواجبات، مسح الحضور
-    ├── support/                       صندوق الدعم المجتمعي السري
-    ├── admin/                         الأجهزة، سجل الدخول، سياسات الأمان، الأكواد
-    └── services/                      الدليل، التدريب والشهادات، التقييم، الاستشارات، الاشتراك
+  app/            # الصفحات + API Routes
+  components/     # المكونات (Mascot, Charts, نماذج...)
+  lib/            # types, store (demo/supabase), image (WebP), session, utils
+supabase/
+  schema.sql      # قاعدة البيانات كاملة + RLS + Storage
+  functions/      # Edge Functions: auth-by-code, delete-homework-image, weekly-reminders, hossasi-sync
+public/           # الأفاتار، الأيقونات، PWA manifest + Service Worker
 ```
 
-## نقاط الربط بالـ Backend
+## الربط المستقبلي
 
-| الميزة | الملف | نقطة التكامل |
-| --- | --- | --- |
-| بث HLS موقّع + DRM/EME | `src/components/video/ProtectedVideoPlayer.tsx` | `verifyEntitlement()` → `GET /api/entitlement` يُرجع رابط `m3u8` موقّعاً بصلاحية ٥ دقائق + `licenseServer: /api/drm/license` (Widevine / FairPlay / PlayReady) |
-| العلامة المائية | `src/components/video/WatermarkOverlay.tsx` | تُحقن ببيانات الطالب من الجلسة الموثّقة، وتتحرك عشوائياً فوق الفيديو و PDF |
-| ربط الأجهزة | `src/context/AppContext.tsx` + `pages/admin` | `deviceId`، التحقق اليومي، سجل المحاولات، وفك الربط من لوحة الأدمن |
-| الدفع المصري | `pages/services/SubscriptionPage.tsx` | تحويل يدوي + رفع إيصال، وجاهزية بوابات Fawry / Paymob / InstaPay |
-| الذكاء الاصطناعي | `pages/specialist/SpecialistDashboard.tsx` | توليد الأسئلة وتفريغ PDF إلى بنك الأسئلة |
-| كارنيه QR والحضور | `pages/student/StudentQrCard.tsx` + `pages/assistant` | `getUserMedia` + `BarcodeDetector` لمسح كود الطالب |
-
-## إعدادات الواجهة
-
-- **الخطوط:** `Cairo` للعناوين، `IBM Plex Sans Arabic` للنصوص والامتحانات.
-- **الألوان:** `#F8FAFC` خلفية، `#FFFFFF` بطاقات، `#3B3A5A` نص، `#0F172A` كحلي، `#0EA5E9` تعليمي، مع وضع ليلي كامل.
-- **سهولة الوصول:** تُحفظ في `localStorage` تحت المفتاح `midad-a11y-prefs` (حجم الخط، خط أوضح، تباعد الأسطر، إبراز الروابط، تباين عالي، إيقاف الحركة، مؤشر كبير، قراءة صوتية، مسطرة قراءة).
-- **PWA:** `public/manifest.webmanifest` + `public/sw.js` + أيقونات PNG 192/512.
-
-## أكواد تجريبية للتفعيل الفوري
-
-- `MIDAD-2DAYS-7482` — تجربة مجانية يومين
-- `GIFT-NOUR-1122` — باقة ٣ شهور (هدية)
+حقول مرنة (`external_lms_id`, `external_exam_id`) في جداول `profiles` و`students`
+و`homework` و`weekly_exams` لتسهيل الربط مع منصة الشرح ومنصة الامتحانات الأونلاين
+دون إعادة بناء النظام.

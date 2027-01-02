@@ -1,25 +1,56 @@
-const CACHE = 'midad-shell-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg'];
+/* MR-BODY Service Worker — PWA cache خفيف وآمن */
+const CACHE = "mrbody-v1";
+const CORE = ["/", "/login", "/mascot.webp", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
-});
-
-self.addEventListener('activate', (event) => {
+self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+
+  // لا نخزّن طلبات API أبداً
+  if (url.pathname.startsWith("/api/")) return;
+
+  // الأصول الثابتة: Cache-First
+  if (url.pathname.match(/\.(png|webp|jpg|jpeg|svg|ico|woff2?|pdf)$/)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const network = fetch(request).then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE).then((c) => c.put(request, clone));
+          }
+          return res;
+        }).catch(() => cached);
+        return cached || network;
+      })
+    );
+    return;
+  }
+
+  // الصفحات: Network-First مع بديل من الكاش
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then((res) => {
-        const clone = res.clone();
-        caches.open(CACHE).then((c) => c.put(event.request, clone));
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE).then((c) => c.put(request, clone));
+        }
         return res;
       })
-      .catch(() => caches.match(event.request).then((r) => r || caches.match('/index.html')))
+      .catch(() => caches.match(request).then((c) => c || caches.match("/")))
   );
 });
