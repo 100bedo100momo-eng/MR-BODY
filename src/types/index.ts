@@ -1,33 +1,8 @@
-export type Role =
-  | 'student'
-  | 'parent'
-  | 'specialist'
-  | 'institution'
-  | 'assistant'
-  | 'support'
-  | 'admin';
+export type Track = 'center' | 'online';
+export type Stage = '3rd' | '2nd';
+export type ViewId = 'home' | 'student' | 'parent' | 'admin';
 
-export type ViewId =
-  | 'home'
-  | 'student-dashboard'
-  | 'course-player'
-  | 'exam'
-  | 'activities'
-  | 'assignments'
-  | 'qr-card'
-  | 'parent-dashboard'
-  | 'specialist-dashboard'
-  | 'institution-dashboard'
-  | 'assistant-dashboard'
-  | 'support-fund'
-  | 'admin-dashboard'
-  | 'directory'
-  | 'training'
-  | 'assessment'
-  | 'consultations'
-  | 'subscription';
-
-export type PastelTone = 'blue' | 'apricot' | 'pink' | 'mint' | 'violet';
+export type Tone = 'blue' | 'cyan' | 'navy' | 'violet' | 'amber' | 'mint' | 'rose';
 
 export interface AccessibilityPrefs {
   fontScale: number;
@@ -43,71 +18,22 @@ export interface AccessibilityPrefs {
 }
 
 export interface Student {
-  id: string;
+  id: string; // e.g. PP-3042 — used by parent lookup
   name: string;
   phone: string;
-  code: string;
-  grade: string;
-  governorate: string;
-  center: string;
-  parentName: string;
   parentPhone: string;
-  avatarColor: string;
-  stars: number;
-  activeDays: number;
-  subscriptionPlan: string;
-  subscriptionEnds: string;
+  parentName: string;
+  stage: Stage;
+  track: Track;
+  active: boolean;
+  compensationLeft: number; // 3 per year, center -> online substitution
+  extensionLeft: number; // 2 per year, +24h per lecture
   deviceId: string;
   deviceLabel: string;
-  secondDevice?: string;
-}
-
-export interface Course {
-  id: string;
-  title: string;
-  subject: string;
-  stage: string;
-  teacher: string;
-  teacherRole: string;
-  tone: PastelTone;
-  coverEmoji: string;
-  lessonsCount: number;
-  completedLessons: number;
-  duration: string;
-  rating: number;
-  price: number;
-  isFree?: boolean;
-  units: CourseUnit[];
-}
-
-export interface CourseUnit {
-  id: string;
-  title: string;
-  lessons: Lesson[];
-}
-
-export interface Lesson {
-  id: string;
-  title: string;
-  durationMin: number;
-  videoSource: string; // m3u8 or demo stream
-  hlsEnabled: boolean;
-  pdfAttachment?: string;
-  requiresPrevious: boolean;
-  hasQuiz?: boolean;
-}
-
-export interface Activity {
-  id: string;
-  title: string;
-  domain: 'أكاديمية' | 'اللغة والتخاطب' | 'المعرفية' | 'السلوك والقيم' | 'التأهيل التكنولوجي';
-  description: string;
-  ageRange: string;
-  starsReward: number;
-  emoji: string;
-  tone: PastelTone;
-  plays: number;
-  questions: QuizQuestion[];
+  notifications: { father: boolean; mother: boolean; desktop: boolean };
+  attendance: { date: string; status: 'حاضر' | 'غائب' | 'تعويض أونلاين' }[];
+  quizScores: { lectureId: string; title: string; score: number; total: number; date: string }[];
+  examScores: { title: string; score: number; total: number; date: string }[];
 }
 
 export interface QuizQuestion {
@@ -118,109 +44,88 @@ export interface QuizQuestion {
   explanation: string;
 }
 
-export interface Exam {
+export interface LecturePart {
   id: string;
   title: string;
-  course: string;
   durationMin: number;
-  questions: ExamQuestion[];
+  source: string; // .m3u8 or demo
+  pdf?: string;
 }
 
-export interface ExamQuestion {
-  id: string;
-  type: 'mcq' | 'essay';
-  text: string;
-  options?: string[];
-  correctIndex?: number;
-  explanation?: string;
-  points: number;
-}
-
-export interface Assignment {
+export interface Lecture {
   id: string;
   title: string;
-  course: string;
-  student: string;
-  dueDate: string;
-  status: 'مطلوب' | 'قيد التصحيح' | 'مُصحّح';
-  fileName?: string;
-  grade?: number;
-  feedback?: string;
-}
-
-export interface PaymentRequest {
-  id: string;
-  student: string;
-  phone: string;
-  method: 'فودافون كاش' | 'إنستاباي' | 'أورنج كاش' | 'بنك' | 'فوري';
-  senderNumber: string;
-  amount: number;
-  plan: string;
-  receiptName: string;
+  week: string;
   date: string;
-  status: 'قيد المراجعة' | 'مقبول' | 'مرفوض';
+  stage: Stage;
+  category: 'محاضرة' | 'مراجعة' | 'ليلة الامتحان';
+  durationLabel: string;
+  validDays: number; // 7 days from activation
+  activatedAt: string; // ISO date
+  extendedHours: number;
+  quiz: {
+    title: string;
+    durationMin: number;
+    questions: QuizQuestion[];
+  };
+  parts: LecturePart[];
+  homeworkVideoTitle: string;
+  classSheet: string;
 }
 
-export interface ActivationCode {
+export interface WorkshopSlot {
+  id: string;
+  title: string;
+  mode: 'center' | 'Zoom workshop';
+  date: string;
+  time: string;
+  seatsLeft: number;
+  stage: Stage;
+}
+
+export interface ExamSlot {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  center: string;
+  seatsLeft: number;
+}
+
+export interface BookItem {
+  id: string;
+  title: string;
+  stage: Stage;
+  price: number;
+  desc: string;
+}
+
+export interface Reservation {
+  id: string;
+  type: 'workshop' | 'exam' | 'book';
+  itemTitle: string;
+  detail: string;
+  studentId: string;
+  date: string;
+  status: 'مؤكّد' | 'بانتظار التنسيق' | 'قيد الشحن' | 'تم الاستلام';
+}
+
+export interface Coupon {
   code: string;
-  plan: string;
+  title: string;
   days: number;
   usedBy?: string;
-  expires: string;
   active: boolean;
+  expires: string;
 }
 
 export interface LoginAttempt {
   id: string;
   student: string;
   device: string;
-  ip: string;
-  governorate: string;
   time: string;
-  status: 'مسموح' | 'مشبوه' | 'محظور';
-  reason?: string;
+  status: 'مسموح' | 'مشبوه';
+  ip: string;
 }
 
-export interface Specialist {
-  id: string;
-  name: string;
-  title: string;
-  specialty: string;
-  governorate: string;
-  years: number;
-  rating: number;
-  reviews: number;
-  sessions: number;
-  tone: PastelTone;
-  avatar: string;
-  bio: string;
-  available: boolean;
-  price: number;
-}
-
-export interface IepGoal {
-  id: string;
-  domain: string;
-  goal: string;
-  score: number; // 1..5
-  notes?: string;
-}
-
-export interface TrainingCourse {
-  id: string;
-  title: string;
-  audience: string;
-  hours: number;
-  lessons: number;
-  tone: PastelTone;
-  emoji: string;
-  trainer: string;
-  certificate: boolean;
-  enrolled: number;
-}
-
-export interface CenterAttendance {
-  date: string;
-  status: 'حاضر' | 'غائب' | 'متأخر';
-  notes?: string;
-}
+export interface Toast { id: number; message: string; type: 'success' | 'info' | 'error' }
