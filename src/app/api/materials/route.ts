@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
+import { isStaff } from "@/lib/utils";
 import { addMaterial } from "@/lib/store";
 import { isDemoMode, getSupabase } from "@/lib/supabase";
 import type { MaterialCategory } from "@/lib/types";
@@ -7,7 +8,7 @@ import type { MaterialCategory } from "@/lib/types";
 // رفع ملزمة/بوستر PDF (للمدرس)
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session || session.role !== "teacher") return NextResponse.json({ error: "للمدرس فقط" }, { status: 403 });
+  if (!session || !isStaff(session?.role)) return NextResponse.json({ error: "للمدرس فقط" }, { status: 403 });
 
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 });

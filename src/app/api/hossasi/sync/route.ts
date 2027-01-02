@@ -3,6 +3,7 @@ import { getSession } from "@/lib/session";
 import { importAttendance, getStudents } from "@/lib/store";
 import { isDemoMode, getAdminClient } from "@/lib/supabase";
 import type { AttendanceStatus } from "@/lib/types";
+import { isStaff } from "@/lib/utils";
 
 const normalize = (s: unknown): AttendanceStatus | null => {
   const v = String(s ?? "").trim().toLowerCase();
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
 
   // يقبل أيضاً طلباً من المدرس المسجل (للتجربة من الواجهة)
   const session = await getSession();
-  const isTeacher = session?.role === "teacher";
+  const isTeacher = isStaff(session?.role);
   if (!isTeacher && (!apiKey || provided !== apiKey)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

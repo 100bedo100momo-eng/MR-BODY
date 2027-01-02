@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   }
 
   const { user, accessToken } = result;
-  const redirect = user.role === "teacher" ? "/teacher" : user.role === "student" ? "/student" : "/parent";
+  const redirect = user.role === "admin" || user.role === "teacher" ? "/teacher" : user.role === "student" ? "/student" : "/parent";
 
   const store = await cookies();
   store.set(

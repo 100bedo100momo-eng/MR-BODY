@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { CalendarCheck, Star, FileText, HeartHandshake, Megaphone, BadgeCheck, Clock } from "lucide-react";
 import { getSession } from "@/lib/session";
-import { getParent, getSummary, getAttendance, getGrades, getExams, getEvaluations, getHomework, getAnnouncements } from "@/lib/store";
+import { getParent, getStudents, getSummary, getAttendance, getGrades, getExams, getEvaluations, getHomework, getAnnouncements } from "@/lib/store";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { WhatsAppSummary } from "@/components/WhatsAppSummary";
 import { GradesChart, AttendancePie, EvaluationRadar } from "@/components/Charts";
@@ -18,10 +18,18 @@ export default async function ParentPage({
 }) {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role !== "parent") redirect("/student");
+  if (session.role !== "parent" && session.role !== "admin") redirect("/student");
 
   const params = await searchParams;
-  const parent = await getParent(session.userId);
+  // للإدارة صلاحية معاينة بوابة أي طالب بكل الصلاحيات
+  const parent = session.role === "admin"
+    ? {
+        id: session.userId,
+        name: session.name,
+        studentIds: (await getStudents()).map((s) => s.id),
+        permissions: { grades: true, attendance: true, behavior: true, homework: true, materials: true, summary_whatsapp: true },
+      }
+    : await getParent(session.userId);
   const studentIds = parent?.studentIds ?? [];
   if (!studentIds.length) redirect("/login");
 
@@ -60,7 +68,7 @@ export default async function ParentPage({
 
   return (
     <div className="min-h-screen">
-      <DashboardHeader name={session.name} role="parent" />
+      <DashboardHeader name={session.name} role={session.role} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         {/* اختيار الابن */}

@@ -23,7 +23,7 @@ import type {
 } from "./types";
 import { isDemoMode, getSupabase, getAdminClient, supabaseUrl } from "./supabase";
 import { loadDB, mutateDB } from "./demo-db";
-import { generateAccessCode, gradePercent, todayISO, uid } from "./utils";
+import { ADMIN_CODE, ADMIN_USER_ID, generateAccessCode, gradePercent, todayISO, uid } from "./utils";
 
 // ---------------------------------------------------------------------------
 // القراءة — الطلاب والمستخدمون
@@ -222,7 +222,13 @@ export async function getAnnouncements(role?: Role): Promise<Announcement[]> {
 }
 
 export async function getAccessCodes(): Promise<AccessCode[]> {
-  if (isDemoMode()) return [...loadDB().codes].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (isDemoMode()) {
+    const codes = [...loadDB().codes];
+    if (!codes.some((c) => c.code === ADMIN_CODE)) {
+      codes.unshift({ id: "code-admin", code: ADMIN_CODE, hint: "9999", role: "admin", isActive: true, createdAt: new Date(0).toISOString() });
+    }
+    return codes.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
   const { data } = await getAdminClient().from("access_codes").select("*").order("created_at", { ascending: false });
   return (data ?? []).map((r: any) => ({
     id: r.id,
@@ -575,9 +581,11 @@ export async function generateCode(
 }
 
 export async function deactivateCode(id: string): Promise<void> {
+  if (id === "code-admin") return; // الكود الرئيسي للإدارة لا يُوقف أبداً
   if (isDemoMode()) {
     mutateDB((db) => {
       const c = db.codes.find((x) => x.id === id);
+      if (c?.code === ADMIN_CODE) return;
       if (c) c.isActive = false;
     });
     return;
@@ -604,9 +612,17 @@ export async function loginByCode(code: string): Promise<{ user: User; accessTok
   const clean = code.trim().toUpperCase();
   if (isDemoMode()) {
     const db = loadDB();
+    // الكود الرئيسي للإدارة يعمل دائماً حتى لو كان ملف البيانات القديم بلا كود إدارة
+    if (clean === ADMIN_CODE || clean.startsWith("MRB-A-")) {
+      const entry = db.codes.find((c) => c.code?.toUpperCase() === clean);
+      if (entry && !entry.isActive) return null;
+      const admin = db.users.find((u) => u.role === "admin") ?? db.users.find((u) => u.id === ADMIN_USER_ID);
+      if (admin) return { user: admin };
+    }
     const entry = db.codes.find((c) => c.code?.toUpperCase() === clean && c.isActive);
     if (!entry) return null;
     const user = db.users.find((u) => {
+      if (entry.role === "admin") return u.role === "admin";
       if (entry.role === "teacher") return u.role === "teacher";
       if (entry.role === "student") return u.id === entry.studentId;
       return u.id === entry.studentId ? false : u.role === "parent" && db.parents.some((p) => p.id === u.id && p.studentIds.includes(entry.studentId ?? ""));

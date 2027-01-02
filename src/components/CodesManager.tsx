@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Copy, Check, Ban, Loader2, GraduationCap, Users, UserRound } from "lucide-react";
+import { KeyRound, Copy, Check, Ban, Loader2, GraduationCap, Users, UserRound, ShieldCheck } from "lucide-react";
 import type { AccessCode, Student } from "@/lib/types";
-import { ROLE_LABELS } from "@/lib/utils";
+import { ADMIN_CODE, ROLE_LABELS } from "@/lib/utils";
 import { PrimaryButton, Select } from "./ui";
 
 const PERMISSION_LABELS: Record<string, string> = {
@@ -17,9 +17,9 @@ const PERMISSION_LABELS: Record<string, string> = {
 };
 
 // إدارة أكواد الدخول + صلاحيات ولي الأمر
-export function CodesManager({ codes, students }: { codes: AccessCode[]; students: Student[] }) {
+export function CodesManager({ codes, students, isAdmin = false }: { codes: AccessCode[]; students: Student[]; isAdmin?: boolean }) {
   const router = useRouter();
-  const [role, setRole] = useState<"student" | "parent">("student");
+  const [role, setRole] = useState<"admin" | "teacher" | "student" | "parent">("student");
   const [studentId, setStudentId] = useState("");
   const [perms, setPerms] = useState<Record<string, boolean>>({ grades: true, attendance: true, behavior: true, homework: true, materials: true, summary_whatsapp: true });
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,9 @@ export function CodesManager({ codes, students }: { codes: AccessCode[]; student
       <div className="rounded-3xl border border-brand-900/10 bg-mint/60 p-4">
         <div className="mb-3 text-sm font-extrabold text-brand-900">توليد كود دخول جديد</div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Select label="نوع الحساب" value={role} onChange={(e) => setRole(e.target.value as "student" | "parent")}>
+          <Select label="نوع الحساب" value={role} onChange={(e) => setRole(e.target.value as "admin" | "teacher" | "student" | "parent")}>
+            {isAdmin && <option value="admin">مدير (كل الصلاحيات)</option>}
+            <option value="teacher">مدرس</option>
             <option value="student">طالب</option>
             <option value="parent">ولي أمر</option>
           </Select>
@@ -134,7 +136,7 @@ export function CodesManager({ codes, students }: { codes: AccessCode[]; student
               <tr key={c.id} className="border-t border-brand-900/5 odd:bg-mint/40">
                 <td className="px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 font-bold text-brand-950">
-                    {c.role === "teacher" ? <UserRound className="h-4 w-4" /> : c.role === "student" ? <GraduationCap className="h-4 w-4" /> : <Users className="h-4 w-4" />}
+                    {c.role === "admin" ? <ShieldCheck className="h-4 w-4" /> : c.role === "teacher" ? <UserRound className="h-4 w-4" /> : c.role === "student" ? <GraduationCap className="h-4 w-4" /> : <Users className="h-4 w-4" />}
                     {ROLE_LABELS[c.role]}
                   </span>
                 </td>
@@ -146,7 +148,7 @@ export function CodesManager({ codes, students }: { codes: AccessCode[]; student
                   </span>
                 </td>
                 <td className="px-4 py-2.5 text-center">
-                  {c.isActive && (
+                  {c.isActive && c.code !== ADMIN_CODE && c.id !== "code-admin" && (
                     <button onClick={() => deactivate(c.id)} className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 transition hover:bg-red-100">
                       <Ban className="h-3.5 w-3.5" /> إيقاف
                     </button>

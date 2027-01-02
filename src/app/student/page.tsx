@@ -14,17 +14,21 @@ export const dynamic = "force-dynamic";
 export default async function StudentPage() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (session.role !== "student") redirect("/parent");
+  if (session.role !== "student" && session.role !== "admin") redirect("/parent");
+
+  // الإدارة تبدأ بمعاينة أول طالب، ويمكنها التنقل بين الطلاب من القائمة
+  const viewStudentId = session.role === "admin" ? "student-1" : session.userId;
+  const viewGradeLevel = session.role === "admin" ? "الثالث الإعدادي" : session.gradeLevel;
 
   const [summary, homework, materials, announcements, leaderboard, grades, exams, attendance] = await Promise.all([
-    getSummary(session.userId),
-    getHomework(session.userId),
-    getMaterials(session.gradeLevel),
+    getSummary(viewStudentId),
+    getHomework(viewStudentId),
+    getMaterials(viewGradeLevel),
     getAnnouncements("student"),
     getLeaderboard(5),
-    getGrades(session.userId),
+    getGrades(viewStudentId),
     getExams(),
-    getAttendance(session.userId),
+    getAttendance(viewStudentId),
   ]);
 
   const pending = homework.filter((h) => h.status === "pending" || h.status === "late");
@@ -53,7 +57,7 @@ export default async function StudentPage() {
 
   return (
     <div className="min-h-screen">
-      <DashboardHeader name={session.name} role="student" />
+      <DashboardHeader name={session.name} role={session.role} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         {/* ترحيب + مستر بودي */}
@@ -189,14 +193,14 @@ export default async function StudentPage() {
               {leaderboard.map((s, i) => (
                 <li
                   key={s.id}
-                  className={`flex items-center justify-between rounded-2xl px-4 py-3 ${s.id === session.userId ? "bg-Chem/15 ring-1 ring-Chem/50" : "bg-mint/60"}`}
+                  className={`flex items-center justify-between rounded-2xl px-4 py-3 ${s.id === viewStudentId ? "bg-Chem/15 ring-1 ring-Chem/50" : "bg-mint/60"}`}
                 >
                   <span className="flex items-center gap-3">
                     <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-black ${i === 0 ? "bg-gold text-white" : "bg-brand-900/10 text-brand-900"}`}>
                       {i + 1}
                     </span>
                     <span className="font-bold text-brand-950">{s.name}</span>
-                    {s.id === session.userId && <span className="rounded-full bg-Chem px-2 py-0.5 text-[11px] font-black text-brand-950">أنت</span>}
+                    {s.id === viewStudentId && <span className="rounded-full bg-Chem px-2 py-0.5 text-[11px] font-black text-brand-950">أنت</span>}
                   </span>
                   <span className="font-black text-brand-800">{s.points} نقطة</span>
                 </li>

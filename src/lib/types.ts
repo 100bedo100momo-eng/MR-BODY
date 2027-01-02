@@ -1,6 +1,6 @@
 // MR-BODY — الأنواع الأساسية المشتركة بين الواجهة وقاعدة البيانات
 
-export type Role = "teacher" | "student" | "parent";
+export type Role = "admin" | "teacher" | "student" | "parent";
 export type AttendanceStatus = "present" | "absent" | "late" | "excused";
 export type HomeworkStatus = "pending" | "submitted" | "reviewed" | "late";
 export type MaterialCategory = "booklet" | "poster" | "summary" | "exam";
