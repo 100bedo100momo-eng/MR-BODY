@@ -86,14 +86,15 @@ jobs:
           flutter build apk --release 2>&1 | tee build.log
           BUILD_STATUS=${PIPESTATUS[0]}
           if [ "$BUILD_STATUS" -ne 0 ]; then
-            echo "=== Build failed — key error lines ==="
-            grep -E "error:|FAILURE|What went wrong|Execution failed|e: |Error" build.log | head -60 | while IFS= read -r line; do
+            echo "=== Build failed — What went wrong section ==="
+            awk '/What went wrong:/{f=1} f{print} /BUILD FAILED/{exit}' build.log | head -50 | while IFS= read -r line; do
               clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
-              echo "::error::Build: $clean"
+              echo "::error::R8: $clean"
             done
-            tail -80 build.log | while IFS= read -r line; do
+            echo "=== Missing class / Caused by lines ==="
+            grep -iE "Missing class|Caused by|R8|ERROR" build.log | head -30 | while IFS= read -r line; do
               clean=$(echo "$line" | tr -d '\r' | sed 's/%/%25/g' | cut -c1-300)
-              echo "::error::Build tail: $clean"
+              echo "::error::Diag: $clean"
             done
             exit 1
           fi
