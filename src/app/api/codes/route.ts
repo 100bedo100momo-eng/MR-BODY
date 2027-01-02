@@ -1,19 +1,20 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { generateCode, deactivateCode, getAccessCodes } from "@/lib/store";
+import { isAdmin } from "@/lib/utils";
 import type { Role } from "@/lib/types";
-import { isAdmin, isStaff } from "@/lib/utils";
 
+// إنشاء وإدارة الحسابات والأكواد — متاح لحساب الإدارة السري فقط
 export async function GET() {
   const session = await getSession();
-  if (!session || !isStaff(session?.role)) return NextResponse.json({ error: "للمدرس فقط" }, { status: 403 });
+  if (!isAdmin(session?.role)) return NextResponse.json({ error: "إدارة الحسابات للإدارة فقط" }, { status: 403 });
   const codes = await getAccessCodes();
   return NextResponse.json({ codes });
 }
 
 export async function POST(req: Request) {
   const session = await getSession();
-  if (!session || !isStaff(session?.role)) return NextResponse.json({ error: "للمدرس فقط" }, { status: 403 });
+  if (!isAdmin(session?.role)) return NextResponse.json({ error: "إدارة الحسابات للإدارة فقط" }, { status: 403 });
 
   const { role, studentId, permissions, action, id } = await req.json().catch(() => ({}));
 
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const validRoles: Role[] = isAdmin(session.role) ? ["admin", "student", "parent", "teacher"] : ["student", "parent", "teacher"];
+  const validRoles: Role[] = ["admin", "teacher", "student", "parent"];
   if (!validRoles.includes(role)) return NextResponse.json({ error: "نوع حساب غير صالح" }, { status: 400 });
 
   const entry = await generateCode(role, studentId ?? null, permissions ?? undefined);

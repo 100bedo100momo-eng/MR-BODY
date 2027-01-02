@@ -10,7 +10,20 @@ const ROLE_LABEL: Record<Role, string> = {
   parent: "بوابة ولي الأمر",
 };
 
+const NAV: Record<"admin" | "teacher", { href: string; label: string }[]> = {
+  admin: [
+    { href: "/admin", label: "إنشاء الحسابات" },
+    { href: "/teacher/homework", label: "تصحيح الواجب" },
+    { href: "/teacher", label: "لوحة الإدارة" },
+    { href: "/student", label: "الطالب" },
+    { href: "/parent", label: "ولي الأمر" },
+  ],
+  teacher: [{ href: "/teacher/homework", label: "تصحيح الواجب" }],
+};
+
 export function DashboardHeader({ name, role }: { name: string; role: Role }) {
+  const links = role === "admin" ? NAV.admin : role === "teacher" ? NAV.teacher : null;
+
   return (
     <header className="sticky top-0 z-40 border-b border-brand-900/10 bg-mint/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
@@ -22,11 +35,13 @@ export function DashboardHeader({ name, role }: { name: string; role: Role }) {
           </div>
         </Link>
         <div className="flex items-center gap-3">
-          {role === "admin" && (
-            <nav className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-card md:flex" aria-label="تنقل الإدارة">
-              <Link href="/teacher" className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-900 transition hover:bg-mint">الإدارة</Link>
-              <Link href="/student" className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-900 transition hover:bg-mint">الطالب</Link>
-              <Link href="/parent" className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-900 transition hover:bg-mint">ولي الأمر</Link>
+          {links && (
+            <nav className="hidden items-center gap-1 rounded-full bg-white p-1 shadow-card md:flex" aria-label="التنقل">
+              {links.map((l) => (
+                <Link key={l.href} href={l.href} className="rounded-full px-3 py-1.5 text-xs font-bold text-brand-900 transition hover:bg-mint">
+                  {l.label}
+                </Link>
+              ))}
             </nav>
           )}
           <span className="hidden rounded-full bg-white px-3.5 py-1.5 text-sm font-bold text-brand-900 shadow-card sm:block">
@@ -35,11 +50,13 @@ export function DashboardHeader({ name, role }: { name: string; role: Role }) {
           <LogoutButton />
         </div>
       </div>
-      {role === "admin" && (
-        <nav className="flex items-center justify-center gap-2 border-t border-brand-900/5 px-4 py-2 md:hidden" aria-label="تنقل الإدارة">
-          <Link href="/teacher" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-900">الإدارة</Link>
-          <Link href="/student" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-900">الطالب</Link>
-          <Link href="/parent" className="rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-900">ولي الأمر</Link>
+      {links && (
+        <nav className="flex flex-wrap items-center justify-center gap-2 border-t border-brand-900/5 px-4 py-2 md:hidden" aria-label="التنقل">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-brand-900">
+              {l.label}
+            </Link>
+          ))}
         </nav>
       )}
     </header>
